@@ -5,9 +5,24 @@
   const fmt = (value, digits=3) => value == null ? '—' : Number(value).toLocaleString('en-GB', {maximumFractionDigits:digits});
   const roles = ['cement','scm','sand','aggregate','recycled_fine','recycled_coarse','water'];
   const labels = {cement:'Cement',scm:'Your SCM',sand:'Natural sand',aggregate:'Natural coarse aggregate',recycled_fine:'Recycled fines / fine aggregate',recycled_coarse:'Recycled coarse aggregate',water:'Recipe water'};
-  let schema, materials=[], projects=[], revision=0, busy=false, calculation=null;
+  function scmAccountingLabel(record) {
+    const sourceCode = record?.co2_source ?? record?.scm_co2_source;
+    if (!sourceCode) return '';
+    const source = {C0:'Cement-kiln CO₂', C1:'By-product CO₂', C2:'Merchant liquid CO₂'}[sourceCode]
+      || record.co2_source_label || record.scm_co2_source_label || 'CO₂ source not recorded';
+    const policy = record.carbon_accounting ?? record.scm_carbon_accounting;
+    const accounting = {source_avoided_once:'Source-release scenario',
+      c0_source_avoided_once:'Earlier source-release scenario',
+      no_additional_source_credit:'No additional source credit',
+      legacy_release_minus_storage:'Original paper accounting'}[policy?.mode]
+      || 'Accounting not recorded';
+    return `${source} · ${accounting}`;
+  }
+  let schema, performanceTests, materials=[], projects=[], revision=0, busy=false, calculation=null;
   let directSources=[], directMaterials=[], directSerial=0, searchSerial=0;
   let historyProjectId=null, packaging=false;
+  const savedOnly = () => schema?.background_available===false;
+  const savedNotice = 'Viewing saved results. Configure local ecoinvent to calculate a new mix.';
   const notice = (text,error=false) => { $('recipeNotice').textContent=text; $('recipeNotice').classList.toggle('error',error); $('recipeNotice').hidden=!text; };
   async function api(path, payload) {
     const response = await fetch('/api/v1/'+path, payload===undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -28,15 +43,15 @@
   function syncReference() {
     const field=$('referenceConcreteCode'), previous=field.value;
     const concrete=$('specimenClass').value==='concrete';
-    const strength=Number($('strengthMpa').value);
-    const matches=concrete && $('strengthMpa').value!==''
+    const strength=performanceTests.matched28()?.value;
+    const matches=concrete && strength!=null
       ? schema.concrete_references.filter(item=>Math.abs(item.strength_mpa-strength)<1e-6) : [];
     const mixing=$('preparationMode').value==='mixing';
     const scm=materials.find(item=>item.id===$('scmItem').value);
     const outdatedScm=Number($('mass_scm').value)>0 && scm && scm.background_fingerprint!==schema.background_fingerprint;
-    const ready=concrete && mixing && !outdatedScm && Number($('strengthAge').value)===28 && $('strengthMatched').checked;
-    const prompt=!concrete?'Select Concrete as specimen class':!mixing?'Select Mixing inventory first':outdatedScm?'Recalculate the saved SCM first':
-      !$('strengthMpa').value?'Enter measured strength first':!ready?'Confirm 28-day strength first':
+    const ready=concrete && mixing && !outdatedScm && strength!=null;
+    const prompt=!concrete?'Select Concrete as specimen class':!mixing?'Select normal concrete mixing first':outdatedScm?'Recalculate the saved SCM first':
+      !ready?'Confirm 28-day strength first':
       matches.length?'Select a matching production activity':'No exact ecoinvent MPa class';
     field.innerHTML=`<option value="">${prompt}</option>`+matches.map(item=>{
       const description=item.name.replace(/^concrete production,\s*\d+(?:\.\d+)?MPa,?\s*/, '');
@@ -59,8 +74,13 @@
     $('measuredVolumeLabel').hidden=$('volumeMode').value!=='measured';
     $('measuredVolume').required=batch && $('volumeMode').value==='measured';
     $('recycledControls').hidden=!(Number($('mass_recycled_fine').value)+Number($('mass_recycled_coarse').value));
-    const foam=$('specimenClass').value==='foam_concrete';
-    $('preparationMode').querySelector('option[value="mixing"]').disabled=foam || !schema.preparation.available;
+    const specimen=$('specimenClass').value;
+    const foam=specimen==='foam_concrete';
+    const mixingOption=$('preparationMode').querySelector('option[value="mixing"]');
+    const proxy=specimen==='paste' || specimen==='mortar';
+    mixingOption.disabled=foam || !schema.preparation.available;
+    mixingOption.textContent=!schema.preparation.available&&!savedOnly()?'Normal concrete mixing (unavailable)':
+      proxy?'Normal concrete mixing (proxy)':'Normal concrete mixing';
     $('preparationMode').querySelector('option[value="foam"]').disabled=!foam;
     if(!foam && $('preparationMode').value==='foam') $('preparationMode').value=schema.preparation.available?'mixing':'none';
     $('foamPreparationFields').hidden=$('preparationMode').value!=='foam';
@@ -70,7 +90,7 @@
   }
   function selectItem(id, changeDensity=true) {
     $('scmItem').value=id;
-    $('strengthMatched').checked=false;
+    performanceTests.recipeChanged();
     const item=materials.find(m=>m.id===id);
     if (item && changeDensity) $('rho_scm').value=item.density_kg_m3;
     if (!item && changeDensity) $('rho_scm').value='';
@@ -105,24 +125,36 @@
   const selectedProject = () => projects.find(p=>'project:'+p.id===$('scmItem').value);
   function syncHistorySelection() {
     const project=selectedProject();
+    const material=materials.find(m=>m.id===$('scmItem').value);
+    let boundaryHost=$('scmBoundaryPreview');
+    if(!boundaryHost){boundaryHost=document.createElement('div');boundaryHost.id='scmBoundaryPreview';$('scmHistoryHelp').after(boundaryHost);}
+    // Keep the disclosure open while editing quantities for the same saved SCM.
+    const materialId=material?.id || '';
+    if(boundaryHost.dataset.materialId!==materialId){
+      boundaryHost.dataset.materialId=materialId;
+      boundaryHost.innerHTML=material?ScmBoundary.render(material.boundary_record,{title:'SCM entry and boundary',preview:true}):'';
+      if(material?.ready_for_recipe===false || material?.boundary_record?.declaration_complete===false)
+        boundaryHost.insertAdjacentHTML('beforeend','<p class="boundary-help">Complete the source route boundary descriptions and create a new SCM material before using it in a new recipe.</p>');
+    }
     $('prepareHistoryScm').hidden=!project?.ready_to_package;
     $('reviewHistoryScm').hidden=!project;
     if (project) $('reviewHistoryScm').href='/?project='+encodeURIComponent(project.id);
-    $('scmSelectionSummary').hidden=!project;
     $('scmHistoryHelp').hidden=!project || project.ready_to_package;
     if(project){
-      $('scmSelectionSummary').textContent=project.process_names.join(' → ') || 'Saved SCM process inputs';
+      $('scmSelectionSummary').textContent=[project.process_names.join(' → ') || 'Saved SCM process inputs',
+        scmAccountingLabel(project.lca_settings)].filter(Boolean).join(' · ');
       $('scmHistoryHelp').textContent=project.ready_to_package ? '' : 'Complete this route: '+project.issues.join('; ');
     }else{
-      $('scmSelectionSummary').textContent='';
+      $('scmSelectionSummary').textContent=scmAccountingLabel(material);
       $('scmHistoryHelp').textContent='';
     }
+    $('scmSelectionSummary').hidden=!$('scmSelectionSummary').textContent;
   }
   function renderHistory() {
     const previous=$('scmItem').value;
     $('scmItem').innerHTML='<option value="">Choose from SCM history / no SCM</option>'+
-      (materials.length?'<optgroup label="Saved SCM materials">'+materials.map(m=>`<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.created_at.slice(0,10))}</option>`).join('')+'</optgroup>':'')+
-      (projects.length?'<optgroup label="Saved SCM projects — reuse process inputs">'+projects.map(p=>`<option value="project:${p.id}">${esc(p.name)} · ${esc(p.created_at.slice(0,10))} · ${p.ready_to_package?'prepare material':'needs inputs'}</option>`).join('')+'</optgroup>':'');
+      (materials.length?'<optgroup label="Saved SCM materials">'+materials.map(m=>`<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.created_at.slice(0,10))}${scmAccountingLabel(m)?' · '+esc(scmAccountingLabel(m)):''}</option>`).join('')+'</optgroup>':'')+
+      (projects.length?'<optgroup label="Saved SCM projects — reuse process inputs">'+projects.map(p=>`<option value="project:${p.id}">${esc(p.name)} · ${esc(p.created_at.slice(0,10))}${scmAccountingLabel(p.lca_settings)?' · '+esc(scmAccountingLabel(p.lca_settings)):''} · ${p.ready_to_package?'prepare material':'needs inputs'}</option>`).join('')+'</optgroup>':'');
     if(materials.some(m=>m.id===previous)||projects.some(p=>'project:'+p.id===previous)) $('scmItem').value=previous;
   }
   async function refreshHistory() {
@@ -136,7 +168,8 @@
     if(!project?.ready_to_package)return;
     historyProjectId=project.id;
     $('historyScmName').value=project.name;
-    $('historyScmRoute').textContent=project.name+' · '+project.process_names.join(' → ');
+    $('historyScmRoute').textContent=[project.name, project.process_names.join(' → '),
+      scmAccountingLabel(project.lca_settings)].filter(Boolean).join(' · ');
     $('historyScmDensity').value='';$('historyScmMessage').textContent='';
     $('historyScmDialog').showModal();
   }
@@ -157,6 +190,7 @@
     finally{packaging=false;$('confirmHistoryScm').disabled=false;}
   }
   function cementOptions() {
+    if(savedOnly())return;
     const chosen=$('cementCode').value || schema.providers.cement.code;
     $('cementCode').innerHTML=schema.cements.map(c=>`<option value="${esc(c.code)}">${esc(c.name)} — ${esc(c.location)}</option>`).join('');
     $('cementCode').value=chosen;
@@ -179,6 +213,7 @@
   function addDirectMaterial(source, values={}) {
     if(directMaterials.some(item=>item.source.code===source.code)){notice('This ecoinvent activity is already in the mix. Edit its mass in the row below.',true);return false;}
     directMaterials.push({id:++directSerial,source,category:values.category||'other',mass_kg:values.mass_kg??'',density_kg_m3:values.density_kg_m3??''});
+    performanceTests.recipeChanged();syncReference();
     renderDirectMaterials();invalidate();
     return true;
   }
@@ -195,27 +230,131 @@
       preparation_mode:$('preparationMode').value,foam_reference_mass_kg:$('foamReferenceMass').value,
       foam_machine_kg_per_unit:$('foamMachineKgPerUnit').value,
       scm_transport:deliveryPayload(),
-      strength_mpa:$('strengthMpa').value,strength_age_days:$('strengthAge').value,strength_matches_recipe:$('strengthMatched').checked,
+      performance_tests:performanceTests.get(),
       reference_concrete_code:$('referenceConcreteCode').value};
   }
+  function breakdownName(row) {
+    if (row.ingredient==='water') return 'Water';
+    if (row.ingredient==='direct') return row.source?.reference_product || 'Other material';
+    if (row.ingredient!=='scm') return labels[row.ingredient] || row.ingredient;
+
+    const item=materials.find(m=>m.id===row.source?.item_id);
+    const name=row.source?.name || item?.name || 'SCM';
+    const paper=name.match(/^Paper · ([A-Z0-9-]+) · SCM$/);
+    return paper && item?.source_project?.name?.startsWith(`Paper · ${paper[1]} · `) ? paper[1] : name;
+  }
+
+  function calculationScope(result, input, scm) {
+    const notes=[];
+    if ((result.basis ?? input.basis)==='batch') {
+      const measured=input.volume_mode==='measured' ||
+        (!input.volume_mode && result.volume_note==='User-supplied fresh batch volume.');
+      notes.push(measured?'Measured batch volume was used.':
+        'Batch volume was estimated from material densities and air content.');
+    }
+    notes.push(scm?'Delivery of other ingredients, curing, use and end of life are excluded.':
+      'Ingredient delivery, curing, use and end of life are excluded.');
+    if (scm?.gwp_kg_co2e_m3<0)
+      notes.push('The negative SCM contribution depends on the selected CO₂ accounting scenario.');
+    if (result.recycled_route)
+      notes.push('Recycled aggregate production excludes reject treatment and coproduct credits.');
+    if (result.preparation.mode==='foam')
+      notes.push('Foam concrete mixing uses provisional inventory assumptions.');
+
+    // Saved results contain text warnings. Shorten known messages for display
+    // and keep any unrecognised warnings without modifying the saved record.
+    for (const warning of result.warnings || []) {
+      if (warning.startsWith('SCM delivery is included once in this recipe.') ||
+          warning.startsWith('SCM delivery is excluded from this recipe.') ||
+          warning.startsWith('Delivery of other ingredients, unlisted admixtures,') ||
+          warning.startsWith('Default densities are conversion assumptions.') ||
+          warning.startsWith('Mixture preparation excluded by user;') ||
+          warning.startsWith('Foam mixing reference mass (')) continue;
+      if (warning.startsWith('Density-based estimated volume differs from the declared 1 m³'))
+        notes.push('Estimated volume differs from 1 m³ by more than 10%. Check material densities and quantities.');
+      else if (warning.startsWith('Some direct materials have no particle density;'))
+        notes.push('Volume check unavailable due to missing density data.');
+      else if (warning.startsWith('The SCM item retains its saved background snapshot;'))
+        notes.push('The saved SCM and this mix use different background data snapshots.');
+      else notes.push(warning);
+    }
+    return notes;
+  }
+
+  function renderBreakdown(result, className, input) {
+    const {ingredients, scm_transport:delivery, preparation:mixing}=result;
+    const scm=ingredients.find(row=>row.ingredient==='scm');
+    const hasImpact=row=>Number.isFinite(row.gwp_kg_co2e_m3);
+    const breakdown=!savedOnly() && ingredients.length>0 && ingredients.every(hasImpact)
+      && (!mixing.included || hasImpact(mixing)) && (!delivery?.included || hasImpact(delivery));
+    const title=breakdown?'GWP breakdown':'Mix composition';
+    const gwp=value=>value==null?'—':value.toLocaleString('en-GB',{minimumFractionDigits:3,maximumFractionDigits:3});
+    const row=(name,mass,impact)=>`<tr><td>${esc(name)}</td>
+      <td class="numeric">${fmt(mass)}</td>${breakdown?`<td class="numeric">${gwp(impact)}</td>`:''}</tr>`;
+    const rows=ingredients.map(r=>row(breakdownName(r),r.mass_kg_m3,r.gwp_kg_co2e_m3));
+    const exclusions=[];
+    const scope=calculationScope(result,input,scm);
+    if(breakdown){
+      if (delivery?.included) rows.push(row('SCM delivery',null,delivery.gwp_kg_co2e_m3));
+      else if (scm && delivery?.included===false) exclusions.push('SCM delivery excluded.');
+      if (mixing.included) rows.push(row(mixing.mode==='foam'?'Foam concrete mixing':'Mixing',null,mixing.gwp_kg_co2e_m3));
+      else exclusions.push('Mixing excluded.');
+    }else{
+      scope.push(mixing.included?'Mixing included.':'Mixing excluded.');
+      if(scm && delivery) scope.push(delivery.included?'SCM delivery included.':'SCM delivery excluded.');
+    }
+
+    return `<section class="card gwp-breakdown" aria-labelledby="breakdownTitle">
+      <div class="card-heading"><h2 id="breakdownTitle">${title}</h2>
+        <span class="quiet-badge">${esc(className.charAt(0).toUpperCase()+className.slice(1))} · 1 m³</span>
+      </div>
+      <div class="table-wrap"><table aria-labelledby="breakdownTitle">
+        <thead><tr><th scope="col">${breakdown?'Material or process':'Material'}</th>
+          <th scope="col" class="numeric">Mass <span>(kg/m³)</span></th>
+          ${breakdown?'<th scope="col" class="numeric">GWP <span>(kg CO₂e/m³)</span></th>':''}
+        </tr></thead>
+        <tbody>${rows.join('')}</tbody>
+        ${breakdown?`<tfoot><tr><th scope="row" colspan="2">Total GWP<sub>100</sub></th>
+          <td class="numeric">${gwp(result.gwp_kg_co2e_m3)}</td></tr></tfoot>`:''}
+      </table></div>
+      ${exclusions.length?`<p class="result-summary">${exclusions.join(' ')}</p>`:''}
+      <details class="mix-properties"><summary>Mix properties</summary>
+        <table aria-label="Mix properties">
+          <thead><tr><th scope="col">Property</th><th scope="col" class="numeric">Value</th></tr></thead>
+          <tbody>
+            ${result.basis==='batch'?`<tr><td>Batch volume</td><td class="numeric">${fmt(result.batch_volume_m3,7)} m³</td></tr>`:''}
+            <tr><td>Fresh density</td><td class="numeric">${fmt(result.fresh_density_kg_m3,1)} kg/m³</td></tr>
+            <tr><td>Binder content</td><td class="numeric">${fmt(result.binder_kg_m3,2)} kg/m³</td></tr>
+            <tr><td>Water-to-binder ratio</td><td class="numeric">${fmt(result.water_binder_ratio)}</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <details class="result-assumptions"><summary>Calculation scope</summary>
+        <ul class="result-notes">
+          ${scope.map(note=>`<li>${esc(note)}</li>`).join('')}
+        </ul>
+        <p class="muted">EF v3.1 no LT · GWP<sub>100</sub></p>
+      </details>
+      ${breakdown?'':`<p class="result-summary">${savedOnly()?'Recalculate with local ecoinvent to view the GWP breakdown.':
+        mixing.included && mixing.mode==='mixing' && !schema.preparation.available?'Configure the local mixing inventory to recalculate this mix.':
+        'Select Calculate recipe to view the GWP breakdown.'}</p>`}
+    </section>`;
+  }
+
   function showResult(result,input,saved=null) {
     calculation={input,result,saved_recipe_id:saved?.id||null}; $('exportRecipe').disabled=false;
-    const p=result.performance, prep=result.preparation;
-    const delivery=result.scm_transport;
-    const deliveryRow=delivery?`<tr><td><strong>SCM → mixing plant</strong><small>${delivery.included?esc(delivery.provider.name+' · '+delivery.provider.location)+' · '+fmt(delivery.ton_km_m3,5)+' tonne-km/m³ · '+fmt(delivery.factor_kg_co2e_tkm,6)+' kg CO₂e/tonne-km':'Not included'}</small></td><td class="numeric">—</td><td class="numeric">—</td><td class="numeric">${fmt(delivery.gwp_kg_co2e_m3,4)}</td></tr>`:'';
-    const source=row=>row.source.item_id ? `${row.source.name} · saved SCM` : `${row.source.name}${row.source.location?' · '+row.source.location:''}`;
+    const p=result.performance;
     const className=result.specimen_class.replaceAll('_',' ');
-    const prepName=prep.mode==='foam'?'Foam-concrete mixing':prep.included?'Mixing':'Mixing excluded';
-    const prepDetail=prep.mode==='foam'?`Provisional · ${fmt(prep.electricity_kwh_m3,4)} kWh + ${fmt(prep.machine_kg_m3,6)} kg machine/m³`:prep.included?'':'Constituent-only result';
     const ref=result.reference_concrete;
     const changeLabel=ref?.reduction_percent>0?'Indicative GWP reduction':ref?.reduction_percent<0?'Indicative GWP increase':'Indicative GWP change';
     const referenceHtml=ref?`<section class="card reference-result"><div class="card-heading"><h2>Reference concrete · ${fmt(ref.strength_mpa,0)} MPa · ${esc(ref.source.location)}</h2><span class="quiet-badge">${ref.reference_age_days===28?'28-day strength documented':'Reference age unstated'}</span></div><div class="reference-metrics"><div><span>Reference GWP100</span><strong>${fmt(ref.gwp_kg_co2e_m3,2)}</strong><small>kg CO₂e/m³</small></div><div><span>Current recipe</span><strong>${fmt(result.gwp_kg_co2e_m3,2)}</strong><small>kg CO₂e/m³</small></div><div class="reference-delta ${ref.reduction_percent<0?'is-increase':''}"><span>${changeLabel}</span><strong>${fmt(Math.abs(ref.reduction_percent),1)}%</strong></div></div><details><summary>Reference source</summary><p>${esc(ref.source.name)} · ${esc(ref.source.location)} · ${esc(ref.source.database)}</p><p>${esc(ref.age_note)}</p><p>${esc(ref.boundary_note)}</p></details></section>`:'';
     $('recipeResultBody').className='';
     $('recipeResultBody').innerHTML=`<div class="recipe-metrics"><div class="card"><span class="metric-label">Mixture GWP100</span><strong>${fmt(result.gwp_kg_co2e_m3,2)}</strong><small>kg CO₂e per m³ fresh ${esc(className)}</small></div><div class="card"><span class="metric-label">28-day performance index</span><strong>${fmt(p.index_kg_co2e_m3_mpa,3)}</strong><small>kg CO₂e / (m³ · MPa)</small></div><div class="card"><span class="metric-label">Saved SCM share of binder</span><strong>${fmt(result.scm_replacement_fraction*100,1)}%</strong><small>Water / binder = ${fmt(result.water_binder_ratio,3)}</small></div></div>${referenceHtml}
-    <div class="card"><div class="card-heading"><h2>GWP breakdown</h2><span class="quiet-badge">${esc(className)} · 1 m³</span></div><div class="table-wrap"><table><thead><tr><th>Ingredient / inventory</th><th class="numeric">kg/m³</th><th class="numeric">kg CO₂e/kg</th><th class="numeric">kg CO₂e/m³</th></tr></thead><tbody>${result.ingredients.map(r=>`<tr><td><strong>${esc(r.ingredient==='direct'?r.source.reference_product:labels[r.ingredient])}</strong><small>${esc(source(r))}${r.ingredient==='direct'?' · '+esc(r.category):''}</small></td><td class="numeric">${fmt(r.mass_kg_m3,3)}</td><td class="numeric">${fmt(r.factor_kg_co2e_kg,6)}</td><td class="numeric">${fmt(r.gwp_kg_co2e_m3,4)}</td></tr>`).join('')}${deliveryRow}<tr><td><strong>${esc(prepName)}</strong>${prepDetail?`<small>${esc(prepDetail)}</small>`:''}</td><td class="numeric">—</td><td class="numeric">—</td><td class="numeric">${fmt(prep.gwp_kg_co2e_m3,4)}</td></tr><tr><td><strong>Total GWP100</strong></td><td></td><td></td><td class="numeric"><strong>${fmt(result.gwp_kg_co2e_m3,4)}</strong></td></tr></tbody></table></div><p class="result-summary">Volume ${fmt(result.batch_volume_m3,7)} m³ · Density ${fmt(result.fresh_density_kg_m3,1)} kg/m³ · Binder ${fmt(result.binder_kg_m3,2)} kg/m³</p>${p.strength_mpa!=null?`<p><strong>Performance:</strong> ${esc(p.note)}</p>`:''}<details class="result-assumptions"><summary>Assumptions &amp; limits</summary><p>${esc(result.volume_note)}</p><ul class="result-notes">${result.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}<li>Negative SCM GWP is conditional, not verified removal.</li></ul><p class="muted">EF v3.1 no LT · GWP100</p></details></div>`;
+    ${renderBreakdown(result,className,input)}`;
+    $('recipeResultBody').querySelector('.recipe-metrics').insertAdjacentHTML('afterend',performanceTests.renderResults(input,result));
   }
   async function calculate(save) {
-    if(busy || !$('recipeForm').reportValidity()) return;
+    if(savedOnly() || busy || !performanceTests || performanceTests.editing() || !$('recipeForm').reportValidity()) return;
     if(Number($('mass_scm').value)>0&&!materials.some(m=>m.id===$('scmItem').value)){
       notice(selectedProject()?'Prepare the selected saved SCM first, or open its route to complete the missing inputs.':'Choose a saved SCM from history before entering its mass.',true);return;
     }
@@ -224,7 +363,10 @@
     notice(save?'Calculating and saving an immutable recipe snapshot…':'Calculating GWP from the selected inventories…');
     try {
       const data=await api(save?'recipes':'recipes/calculate',input);
-      if(save) await refreshRecipes();
+      if(save) {
+        if(revision===atRevision) performanceTests.saved();
+        await refreshRecipes();
+      }
       if(revision!==atRevision) {notice(save?'The submitted recipe was saved, but the form has since changed. Recalculate the current inputs.':'Inputs changed during calculation; recalculate the current recipe.');return;}
       showResult(save?data.result:data,input,save?data:null);
       notice(save?'Recipe snapshot saved. Subsequent edits create a new entry.':'Recipe calculated. GWP and performance are shown below.');
@@ -234,17 +376,27 @@
   }
   async function refreshRecipes(){
     const {items}=await api('recipes');
-    $('savedRecipeList').innerHTML=items.length?items.map(r=>`<div class="saved-recipe"><div><strong>${esc(r.name)} · ${esc(r.created_at)} UTC</strong></div><button type="button" class="button" data-recipe="${esc(r.id)}">Open snapshot</button></div>`).join(''):'<p>No saved recipes yet.</p>';
+    $('savedRecipeList').innerHTML=items.length?items.map(r=>{
+      const badge=r.is_example?'<span class="quiet-badge example-badge">Example</span>':'';
+      const name=r.is_example?r.name.replace(/^Paper · /,''):r.name;
+      const accounting=scmAccountingLabel(r);
+      return `<div class="saved-recipe"><div><strong>${badge}${esc(name)}</strong>
+        <time>${esc(r.created_at)} UTC</time>${accounting?'<p>'+esc(accounting)+'</p>':''}</div>
+        <button type="button" class="button" data-recipe="${esc(r.id)}">Open snapshot</button></div>`;
+    }).join(''):'<p>No saved recipes yet.</p>';
     document.querySelectorAll('[data-recipe]').forEach(button=>button.addEventListener('click',()=>openRecipe(button.dataset.recipe)));
   }
   async function openRecipe(id){
+    if (performanceTests.hasChanges() && !window.confirm('Replace unsaved performance tests with this snapshot?')) return;
     const atRevision=revision;
     try{
       const record=await api('recipes/'+id);
-      if(revision!==atRevision){notice('The form changed while loading. Click Open snapshot again to replace it.');return;}
+      if(revision!==atRevision || performanceTests.editing()){notice('The form changed while loading. Click Open snapshot again to replace it.');return;}
       const p=record.payload;
       $('recipeName').value=p.name;$('specimenClass').value=p.specimen_class;$('recipeBasis').value=p.basis??schema.input_defaults.basis;
-      cementOptions();$('cementCode').value=p.cement_code||schema.providers.cement.code;
+      if(!savedOnly()){
+        cementOptions();$('cementCode').value=p.cement_code||schema.providers.cement.code;
+      }
       $('scmItem').value=p.scm_item_id||'';
       roles.forEach(role=>{$('mass_'+role).value=p.amounts[role]||0;$('rho_'+role).value=p.densities?.[role]||schema.default_densities[role]||materials.find(m=>m.id===p.scm_item_id)?.density_kg_m3||'';});
       $('volumeMode').value=p.volume_mode||schema.input_defaults.volume_mode;$('measuredVolume').value=p.measured_volume_m3||'';$('airPercent').value=p.air_percent??schema.input_defaults.air_percent;
@@ -259,26 +411,29 @@
       });
       renderDirectMaterials();
       setDelivery(p.scm_transport??deliveryDefaults(materials.find(m=>m.id===p.scm_item_id)));
-      $('strengthMpa').value=p.strength_mpa??'';$('strengthAge').value=p.strength_age_days??28;$('strengthMatched').checked=!!p.strength_matches_recipe;
+      performanceTests.set(p,record.result);
       syncFields();$('referenceConcreteCode').value=p.reference_concrete_code||'';revision++;
       showResult(record.result,p,record);
-      notice(Number(p.scm_transport?.moisture_percent||0)>0
+      $('recipeForm').hidden=false;
+      $('recipeResults').hidden=false;
+      notice(savedOnly()?savedNotice:Number(p.scm_transport?.moisture_percent||0)>0
         ? 'This saved result used moist cargo. New calculations use dry SCM mass for delivery.'
         : 'Opened the saved inputs and result snapshot. Recalculate to use today’s background factors.');
+      $('recipeNotice').scrollIntoView({block:'start'});
     }catch(error){notice(error.message,true);}
   }
   async function init(){
     try {
       const [s,h]=await Promise.all([api('recipe-schema'),api('scm-history')]);schema=s;materials=h.materials;projects=h.projects;
+      performanceTests=RecipePerformance.create({properties:s.performance_properties,esc,fmt,
+        onChange:()=>{ syncReference();invalidate(); }});
       $('recipeName').value=s.form_defaults.name;$('specimenClass').value=s.form_defaults.specimen_class;
       $('recipeBasis').value=s.input_defaults.basis;$('volumeMode').value=s.input_defaults.volume_mode;
       $('airPercent').value=s.input_defaults.air_percent;
       $('recycledYield').value=s.input_defaults.recycled_yield_fraction*100;
-      $('preparationMode').value=s.input_defaults.preparation_mode;
+      $('preparationMode').value=s.preparation.available?s.input_defaults.preparation_mode:'none';
       $('foamReferenceMass').value=s.input_defaults.foam_reference_mass_kg;
       $('foamMachineKgPerUnit').value=s.input_defaults.foam_machine_kg_per_unit;
-      $('recycledDefaultYield').textContent=fmt(s.input_defaults.recycled_yield_fraction*100);
-      $('foamDefaultsSource').textContent=`${fmt(s.foam_inventory.electricity_kwh,6)} kWh + ${Number(s.foam_inventory.machine_unit).toExponential(2)} machine unit per reference mass. The ${fmt(s.input_defaults.foam_reference_mass_kg/1000)} tonne basis is provisional; confirm the ${fmt(s.input_defaults.foam_machine_kg_per_unit)} kg/unit machine conversion before final LCA reporting.`;
       $('ingredientRows').innerHTML=roles.map(role=>{
         if(role==='scm')return `<div class="ingredient-row scm-history-row" id="row_scm"><div><label for="scmItem"><strong>Your SCM</strong></label><select id="scmItem" aria-label="Your SCM from history"></select></div><label>SCM mass<input id="mass_scm" aria-label="Your SCM mass" type="number" min="0" step="any" required value="${s.form_defaults.amounts.scm}"></label><div class="scm-history-detail"><strong id="scmSelectionSummary" hidden></strong><p id="scmHistoryHelp" hidden></p><div class="scm-history-actions"><button type="button" class="button primary" id="prepareHistoryScm" hidden>Use this saved SCM</button><a class="button" id="reviewHistoryScm" href="/" target="_blank" rel="noopener" hidden>Open SCM route ↗</a><button type="button" class="text-button" id="refreshMaterials">Refresh history</button><a class="text-button" href="/">Build a new SCM →</a></div></div></div>`;
         return `<div class="ingredient-row" id="row_${role}"><div><label for="mass_${role}"><strong>${labels[role]}</strong></label></div><input id="mass_${role}" aria-label="${labels[role]} mass" type="number" min="0" step="any" required value="${s.form_defaults.amounts[role]}"></div>`;
@@ -298,34 +453,37 @@
       $('directMaterialRows').addEventListener('click',event=>{
         const id=Number(event.target.dataset.removeDirect);
         if(!id)return;
-        directMaterials=directMaterials.filter(item=>item.id!==id);renderDirectMaterials();invalidate();
+        directMaterials=directMaterials.filter(item=>item.id!==id);
+        performanceTests.recipeChanged();syncReference();
+        renderDirectMaterials();invalidate();
       });
       $('prepareHistoryScm').addEventListener('click',prepareHistoryScm);
       $('refreshMaterials').addEventListener('click',()=>refreshHistory().catch(e=>notice(e.message,true)));
-      const mixingOption=$('preparationMode').querySelector('option[value="mixing"]');
-      mixingOption.disabled=!s.preparation.available;
-      if(!s.preparation.available) mixingOption.textContent='Mixing · unavailable';
-      if(!s.preparation.available) $('preparationMode').value='none';
-      $('mixingInventoryBasis').hidden=!s.preparation.available;
-      $('prepSource').textContent=s.preparation.available
-        ? `${fmt(s.preparation.electricity_kwh_m3,3)} kWh electricity · ${fmt(s.preparation.gwp_kg_co2e_m3,4)} kg CO₂e/m³ for the full mixing inventory.`
-        : `${s.preparation.reason} Select no mixing inventory or foam mixing.`;
       const selected=new URLSearchParams(location.search).get('scm');
       if(selected && materials.some(m=>m.id===selected)) selectItem(selected);
-      $('recipeFields').disabled=false;
+      $('recipeFields').disabled=savedOnly();
+      if(savedOnly()){
+        $('recipeForm').hidden=true;
+        $('recipeResults').hidden=true;
+        document.querySelectorAll('.cement-picker,.direct-search,.run-bar,.scm-history-actions').forEach(el=>el.hidden=true);
+        notice('Open a saved mix to view its inputs and results. New GWP calculations require local ecoinvent.');
+      }
       await refreshRecipes();
+      const recipeId=new URLSearchParams(location.search).get('recipe');
+      if(recipeId) await openRecipe(encodeURIComponent(recipeId));
+      else if(location.hash==='#savedRecipes') $('savedRecipes').scrollIntoView({block:'start'});
     }catch(error){notice(error.message,true);}
   }
   $('recipeForm').addEventListener('input',event=>{
-    if(event.target.id==='directSearch')return;
+    if(['directSearch','directSearchResults','testCategory'].includes(event.target.id))return;
     const directRow=event.target.closest('[data-direct-id]');
     if(directRow&&event.target.dataset.directField){
       const item=directMaterials.find(row=>row.id===Number(directRow.dataset.directId));
       if(item)item[event.target.dataset.directField]=event.target.value;
     }
-    // Editing composition or conversion invalidates the prior strength match.
-    if(['strengthMpa','strengthAge'].includes(event.target.id)
-        || (!event.target.id.startsWith('scmTransport')&&!['recipeName','strengthMatched','preparationMode','referenceConcreteCode'].includes(event.target.id))) $('strengthMatched').checked=false;
+    // Editing composition or conversion invalidates previous performance matches.
+    if(!event.target.id.startsWith('scmTransport')
+        && !['recipeName','scmItem','preparationMode','referenceConcreteCode'].includes(event.target.id)) performanceTests.recipeChanged();
     if(event.target.id==='specimenClass') {
       $('preparationMode').value=$('specimenClass').value==='foam_concrete'?'foam':schema.preparation.available?'mixing':'none';
       syncFields(true);

@@ -16,5 +16,7 @@ A local website for describing waste-derived supplementary cementitious material
 | SCM process and formula code | [src/calculation](scm-framework/src/calculation/) |
 | Mix recipes and background LCA | [src/recipes](scm-framework/src/recipes/) |
 | Installation and configuration | [SCM framework README](scm-framework/README.md) |
+| Web examples | [Saved projects and mixes](scm-framework/examples/web_examples/README.md) |
+| Paper reproduction | [Case files and instructions](scm-framework/examples/paper_cases/README.md) |
 
 The software needs a separately configured licensed background database for full LCIA. No ecoinvent data, account credentials, local project history, or paper-specific validation archives are included.

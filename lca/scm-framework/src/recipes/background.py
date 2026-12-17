@@ -213,6 +213,20 @@ def catalogue():
 
 
 @lru_cache(maxsize=1)
+def wastewater_providers():
+    """Wastewater markets with the negative reference product used by this model."""
+    with connection() as conn:
+        rows = conn.execute(
+            'SELECT * FROM activitydataset WHERE database=? AND name IN (?, ?) '
+            'ORDER BY name,location,code',
+            (DATABASE, 'market for wastewater, average',
+             'market for wastewater from concrete production')).fetchall()
+    return [record(row) for row in rows
+            if pickle.loads(row['data']).get('unit') == 'cubic meter'
+            and pickle.loads(row['data']).get('production amount') == -1]
+
+
+@lru_cache(maxsize=1)
 def lca_catalogue():
     """Selectable, unit-checked providers; listing never runs characterization."""
     from .co2_sources import choices as co2_choices
@@ -235,17 +249,24 @@ def lca_catalogue():
                 energy_scenarios=energy_scenarios,
                 electricity_scenarios=energy_scenarios,
                 transport=transport,
+                wastewater=wastewater_providers(),
                 co2_sources=co2_choices(),
                 defaults=dict(electricity_scenario='E0',
                               electricity_code=exact_activity('market for electricity, medium voltage', 'DE', 'kilowatt hour')['code'],
                               heat_code=exact_activity(SCENARIOS['E0']['heat_name'],
                                                        SCENARIOS['E0']['heat_location'], 'megajoule')['code'],
-                              transport_code=default[0]['code']))
+                              transport_code=default[0]['code'],
+                              wastewater_code=catalogue()['providers']['wastewater']['code']))
 
 
 def selected_provider(kind, code):
     if not isinstance(code, str):
         raise ValueError(f'Choose an {kind} activity code from the local ecoinvent catalogue')
+    if kind == 'wastewater':
+        match = next((r for r in wastewater_providers() if r['code'] == code), None)
+        if match is None:
+            raise ValueError('The selected wastewater activity is not in the supported local catalogue; select it again.')
+        return match.copy()
     if kind == 'electricity':
         source = activity(code)
         if source['unit'] != 'kilowatt hour' or not source['reference_product'].startswith('electricity') or not source['name'].startswith(
@@ -262,33 +283,26 @@ def selected_provider(kind, code):
 def sensitivity_energy(scenario):
     """Resolve the authored electricity/heat pair for one paper E scenario.
 
-    Returns (electricity provider, fixed electricity factor or None,
-    heat provider, fixed heat factor or None). Heat markets use megajoules;
+    Returns (electricity provider, derived electricity factor or None,
+    heat provider, heat factor or None). Heat markets use megajoules;
     callers convert kWh of process heat to MJ before applying their factor.
     """
-    from .electricity_scenarios import DELIVERY_CODES, SCENARIOS
+    from .electricity_scenarios import SCENARIOS
+    from .electricity_delivery import delivered_factor
     if scenario not in SCENARIOS:
         raise ValueError('Choose E0, E1 or E2 as the paired energy scenario')
     definition = SCENARIOS[scenario]
     heat = exact_activity(definition['heat_name'], definition['heat_location'], 'megajoule')
     heat = dict(heat, scenario=scenario)
-    if scenario != 'E1':
+    if scenario == 'E0':
         electricity = exact_activity(definition['name'], definition['location'], 'kilowatt hour')
         return dict(electricity, scenario=scenario, label=definition['label']), None, heat, None
-    if DATABASE != 'ecoinvent-3.12-cutoff' or METHOD != DEFAULT_METHOD:
-        raise BackgroundUnavailable('E1 paper factor requires ecoinvent 3.12 cut-off and EF v3.1 no LT GWP100.')
-    for code, name in DELIVERY_CODES.items():
-        source = activity(code)
-        if (source['name'], source['location'], source['unit']) != (name, 'DE', 'kilowatt hour'):
-            raise BackgroundUnavailable('The local electricity delivery chain differs from paper SI S3.')
-    source = activity(definition['generation_code'])
-    if (source['name'], source['location'], source['unit']) != (definition['generation_name'], 'DE', 'kilowatt hour'):
-        raise BackgroundUnavailable('The local E1 generation provider differs from paper SI S3.')
-    electricity = dict(code='paper-E1', name=definition['name'], location='DE',
+    factor = delivered_factor(scenario)
+    electricity = dict(code=f'paper-{scenario}', name=definition['name'], location='DE',
                        unit='kilowatt hour', reference_product='electricity, medium voltage',
                        scenario=scenario, label=definition['label'],
                        source='Paper SI S3 derived delivered supply')
-    return electricity, definition['factor'], heat, None
+    return electricity, factor, heat, None
 
 
 def sensitivity_electricity(scenario):
@@ -402,17 +416,14 @@ def elementary_factors(records):
 
 
 def preparation():
-    configured = background_setting('SCM_PREPARATION_INVENTORY', 'preparation_inventory')
-    path = Path(configured).expanduser() if configured else Path(__file__).with_name('preparation_inventory.json')
-    try:
-        return json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as exc:
-        raise BackgroundUnavailable('The local licensed mixing inventory is unavailable or invalid.') from exc
+    """Rebuild the mixing proxy from the configured project without a private snapshot."""
+    from copy import deepcopy
+    from .mixing_inventory import characterized
+    return deepcopy(characterized(fingerprint()))
 
 
 def preparation_gwp():
-    # The process-only mixing inventory was independently characterized against this method.
-    # Recompute its signed exchange sum; do not include recipe constituents twice.
+    # Sum signed process exchanges once per cubic metre, independently of recipe mass.
     data = preparation()
     if not isinstance(data, dict) or data.get('lcia_method') != METHOD:
         raise BackgroundUnavailable('The mixing inventory uses another LCIA method; it cannot be combined with this recipe.')
@@ -428,8 +439,10 @@ def preparation_gwp():
 
 
 def preparation_status():
-    """Report optional inventory availability without blocking direct-ingredient recipes."""
+    """Check local mixing inputs without calculating LCIA when opening a recipe."""
+    from .mixing_inventory import read_operation
     try:
-        return dict(available=True, **preparation_gwp())
+        read_operation()
+        return dict(available=True)
     except BackgroundUnavailable as exc:
         return dict(available=False, reason=str(exc))

@@ -17,6 +17,7 @@
     <nav class="main-nav" aria-label="Workspace">
       <button class="nav-item active" data-view="builder"><span data-icon="route"></span>1 · Build SCM material</button>
       <a class="nav-item" href="/recipes"><span data-icon="box"></span>2 · Build a mix</a>
+      <a class="nav-item" href="/compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>3 · Compare mixes</a>
       <button class="nav-item" data-view="results"><span data-icon="chart"></span>Results<span class="nav-count" id="resultCount">—</span></button>
       <button class="nav-item" data-view="projects"><span data-icon="folder"></span>Saved projects</button>
     </nav>
@@ -33,7 +34,25 @@
         <div class="workbench">
           <div class="workbench-main">
             <section class="card material-card"><div class="card-heading"><div class="section-heading"><span class="section-number">01</span><h2>Input material</h2></div></div>
-              <div class="material-fields"><label>Project name<input id="pathwayName" value="Steel slag SCM route" autocomplete="off"></label><label>Material name<input id="materialName" value="steel slag" autocomplete="off"></label><label>Location<input id="locationName" value="DE" autocomplete="off"></label><label class="full-width">Material note<textarea id="materialNote" rows="2"></textarea></label></div>
+              <div class="material-fields">
+                <label>Project name<input id="pathwayName" value="Steel slag SCM route" autocomplete="off"></label>
+                <label>Material name<input id="materialName" value="steel slag" autocomplete="off"></label>
+                <label>Location<input id="locationName" value="DE" autocomplete="off"></label>
+              </div>
+              <fieldset class="entry-material-fields">
+                <legend>Material at system entry</legend>
+                <div class="material-fields">
+                  <label>Material form <span class="required-note">Required</span><select id="materialForm" data-boundary-field="material_form" aria-required="true"><option value="">Select form</option><option value="powder">Powder</option><option value="granules">Granules</option><option value="pieces">Bulk pieces</option><option value="paste">Paste</option><option value="slurry">Slurry</option><option value="other">Other</option></select></label>
+                  <label>Particle size <span class="optional">Optional</span><input id="particleSize" data-boundary-field="particle_size" placeholder="e.g. &lt;75 μm; D50 = 20 μm"></label>
+                  <label class="full-width">Moisture condition <span class="optional">Optional</span><input id="moistureCondition" data-boundary-field="moisture_condition" placeholder="e.g. Dry; 5 wt% (wet basis)"></label>
+                  <label class="full-width">Additional description <span class="optional">Optional</span><textarea id="entryState" data-boundary-field="entry_state" rows="2" placeholder="e.g. Supplier-provided ground BOFS powder."></textarea></label>
+                </div>
+                <section class="entry-characterizations" aria-labelledby="characterizationTitle">
+                  <div class="characterization-heading"><h3 id="characterizationTitle">Characterization <span class="optional">Optional</span></h3><button type="button" class="button" id="addCharacterization">+ Add characterization</button></div>
+                  <datalist id="characterizationMethods"><option value="TGA"></option><option value="XRD"></option><option value="XRF"></option><option value="Particle size analysis"></option><option value="BET"></option></datalist>
+                  <div id="characterizationRows"></div>
+                </section>
+              </fieldset>
             </section>
         <section class="card route-card"><div class="card-heading"><div class="section-heading"><span class="section-number">02</span><h2>Process route</h2></div></div>
               <div class="process-grid" id="processGrid"></div>
@@ -53,6 +72,7 @@
   </div>
 
   <dialog id="exportDialog" class="reference-dialog" aria-labelledby="exportTitle"><div class="dialog-heading"><h2 id="exportTitle">Export calculation</h2><button class="icon-button" id="closeExport" aria-label="Close export"><span data-icon="close"></span></button></div><textarea id="exportJson" aria-label="Calculation JSON" readonly rows="14" spellcheck="false"></textarea><div class="export-actions"><button class="button" id="selectExport">Select JSON text</button><button class="button primary" id="downloadExport"><span data-icon="download"></span>Download JSON</button></div></dialog>
+  <script src="{{ url_for('static', filename='boundary-panel.js') }}"></script>
   <script src="{{ url_for('static', filename='lca-panel.js') }}"></script>
   <script src="{{ url_for('static', filename='lca-results.js') }}"></script>
   <script src="{{ url_for('static', filename='workspace.js') }}"></script>
@@ -60,7 +80,8 @@
     <form id="scmItemForm">
       <div class="dialog-heading"><h2 id="scmItemTitle">Create a reusable SCM item</h2><button type="button" class="button" id="closeScmItem">Close</button></div>
       <div class="reference-controls"><label>Material item name<input id="scmItemName" required maxlength="200"></label><label>Particle density (not bulk) · kg/m³<input id="scmItemDensity" type="number" required min="0.001" step="any"></label></div>
-      <details><summary>LCA settings &amp; boundary</summary><p>The paired electricity and process-heat scenario, transport and CO₂ supply settings follow this route. SCM delivery is counted once in a recipe.</p><p>Released CO₂ +1; retained CO₂ −1. Previous-life burdens, reject treatment, use and end of life are excluded.</p></details>
+      <p class="boundary-help">A new calculation will be saved with the current entry descriptions and the scope actually calculated. SCM delivery is handled separately in a recipe.</p>
+      <div id="scmItemBoundary"></div>
       <p id="scmItemMessage" role="status" aria-live="polite"></p>
       <div class="export-actions"><a class="button" id="openScmRecipe" href="/recipes" hidden>Use in a recipe →</a><button class="button primary" id="confirmScmItem" type="submit">Create material item</button></div>
     </form>

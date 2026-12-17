@@ -1,0 +1,774 @@
+{
+  "case_schema_version": "1.2",
+  "case_id": "RC-T650",
+  "title": "Recycled cement: thermal activation at 650 deg C",
+  "scope": {
+    "declared_unit": "1 kg dry activated product",
+    "statement": "Hardened cement paste pieces undergo crushing, grinding and activation at 650 °C. The TG mass balance sets the feed requirement for both mechanical steps, with full dry solids recovery.",
+    "excluded": [
+      "Previous-life burdens, preparation of the reference paste, paste recovery and a separate screening inventory",
+      "Transport",
+      "Concrete application"
+    ],
+    "material_at_entry": {
+      "description": "Hardened cement paste in pieces",
+      "particle_size": "Not specified before crushing",
+      "moisture": "Not reported"
+    }
+  },
+  "software": {
+    "repository": "https://github.com/Donglinnnn/SPP-2436",
+    "tested_commit": "f3866dba78b91218bae5ae8eadc2f42039dee1bf",
+    "existing_tag": "v1",
+    "source_manifest": "framework_source_manifest.json",
+    "entrypoint": "src.calculation.run_calculation",
+    "python": ">=3.10"
+  },
+  "request": {
+    "product_type": "SCM",
+    "pathway_name": "RC-T650",
+    "reference_product": "Recycled cement: thermal activation at 650 deg C",
+    "system_boundary": "Hardened cement paste pieces undergo crushing, grinding and activation at 650 °C. The TG mass balance sets the feed requirement for both mechanical steps, with full dry solids recovery.",
+    "functional_unit_kg": 1.0,
+    "material": {
+      "material_type": "Recycled cement paste",
+      "material_name": "RC-T650",
+      "material_form": "pieces",
+      "location": "DE background scenario",
+      "feedstock_burden_rule": "excluded waste burden"
+    },
+    "flow_chart": [
+      "Crushing",
+      "Grinding",
+      "Thermal activation"
+    ],
+    "lca_settings": {
+      "energy_scenario_version": "paired-energy-2026-10-v2",
+      "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+      "electricity_scenario": "E0",
+      "transport": {
+        "waste_to_process": {
+          "enabled": false,
+          "moisture_percent": 0
+        }
+      }
+    },
+    "processes": [
+      {
+        "process_name": "Crushing",
+        "parameters": [
+          {
+            "parameter_code": "inventory_basis",
+            "value": "processed_input",
+            "unit": "",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "coproduct_fraction",
+            "value": 0,
+            "unit": "fraction",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "allocation_method",
+            "value": "none",
+            "unit": "",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "yield_fraction",
+            "value": 1,
+            "unit": "fraction",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "inventory_id",
+            "value": "user-crushing-2026-09-22",
+            "unit": "",
+            "provenance": "LIT/DER/ASM",
+            "source_note": "SI S1.1; CRUSHING_SOURCE."
+          }
+        ],
+        "process_order": 1
+      },
+      {
+        "process_name": "Grinding",
+        "parameters": [
+          {
+            "parameter_code": "inventory_basis",
+            "value": "processed_input",
+            "unit": "",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "coproduct_fraction",
+            "value": 0,
+            "unit": "fraction",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "allocation_method",
+            "value": "none",
+            "unit": "",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "yield_fraction",
+            "value": 1,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "source_note": "Mechanical mass retention assumption."
+          },
+          {
+            "parameter_code": "F80_um",
+            "value": 2000,
+            "unit": "um",
+            "provenance": "ASM",
+            "source_note": "PREPARATION: selected 2000-to-250 um interval; not measured F80/P80."
+          },
+          {
+            "parameter_code": "P80_um",
+            "value": 250,
+            "unit": "um",
+            "provenance": "ASM",
+            "source_note": "PREPARATION: selected 2000-to-250 um interval; not measured F80/P80."
+          },
+          {
+            "parameter_code": "Wi_value",
+            "value": 13.6,
+            "unit": "kWh/t",
+            "provenance": "ASM",
+            "source_note": "GRINDING_MODEL. Recycled cement paste proxy. Applied in the Bond interval."
+          },
+          {
+            "parameter_code": "grinding_model",
+            "value": "hybrid",
+            "unit": "",
+            "provenance": "LIT",
+            "source_note": "Manuscript Bond-Rittinger model."
+          },
+          {
+            "parameter_code": "transition_um",
+            "value": 100,
+            "unit": "um",
+            "provenance": "ASM",
+            "source_note": "SI S1.1."
+          },
+          {
+            "parameter_code": "material_factor",
+            "value": 1,
+            "unit": "fraction",
+            "provenance": "ASM"
+          },
+          {
+            "parameter_code": "auxiliaries_factor",
+            "value": 1.15,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "source_note": "SI S1.1."
+          },
+          {
+            "parameter_code": "grinding_machine_kg_per_kg_product",
+            "value": 4.41e-07,
+            "unit": "kg/kg",
+            "provenance": "ASM",
+            "source_note": "SI S1.1; EQUIPMENT."
+          },
+          {
+            "parameter_code": "electricity_activity_name",
+            "value": "market for electricity, medium voltage",
+            "unit": "",
+            "provenance": "DB",
+            "source_note": "DE; see background."
+          }
+        ],
+        "process_order": 2
+      },
+      {
+        "process_name": "Thermal activation",
+        "parameters": [
+          {
+            "parameter_code": "tga_basis",
+            "value": "total_intervals",
+            "unit": "",
+            "provenance": "DER",
+            "source_note": "Nonoverlapping total losses on initial dry feed basis."
+          },
+          {
+            "parameter_code": "activation_temperature_C",
+            "value": 650,
+            "unit": "deg C",
+            "provenance": "EXP",
+            "source_note": "REAL2020; CASE_SCRIPT."
+          },
+          {
+            "parameter_code": "holding_time_h",
+            "value": 3,
+            "unit": "h",
+            "provenance": "EXP",
+            "source_note": "REAL2020; CASE_SCRIPT."
+          },
+          {
+            "parameter_code": "feed_composition_table",
+            "value": {
+              "non_thermoactivated_waste_cement": 1
+            },
+            "unit": "table/json/text",
+            "provenance": "EXP/ASM",
+            "source_note": "Single material reported by the case study; 1 kg normalizes the recipe, not measured batch throughput. Component masses are in kg."
+          },
+          {
+            "parameter_code": "tga_intervals_table",
+            "value": [
+              {
+                "name": "H2O_25_565",
+                "start_C": 25,
+                "end_C": 565,
+                "loss_fraction": 0.11358218802747785,
+                "h2o_share": 1,
+                "co2_share": 0
+              },
+              {
+                "name": "H2O_and_CO2_565_650",
+                "start_C": 565,
+                "end_C": 650,
+                "loss_fraction": 0.022717015985170633,
+                "h2o_share": 0.7870169989199692,
+                "co2_share": 0.21298300108003076
+              }
+            ],
+            "unit": "table/json/text",
+            "provenance": "DER",
+            "source_note": "REAL2020; CASE_SCRIPT. Temperatures in deg C; losses in kg/kg initial dry feed; gas shares dimensionless."
+          },
+          {
+            "parameter_code": "reaction_terms",
+            "value": [
+              {
+                "name": "CaOH2_dehydroxylation",
+                "mass_fraction_in_feed": 0.0467284563715289,
+                "enthalpy_kJ_per_kg_reactant": 1486,
+                "start_C": 470,
+                "end_C": 565
+              },
+              {
+                "name": "CaCO3_decarbonation",
+                "mass_fraction_in_feed": 0.011003619051399155,
+                "enthalpy_kJ_per_kg_reactant": 1790,
+                "start_C": 0,
+                "end_C": 0
+              }
+            ],
+            "unit": "table/json/text",
+            "provenance": "DER/LIT",
+            "source_note": "CASE_SCRIPT; SI S1.2. Reactant fractions in kg/kg initial dry feed; enthalpies in kJ/kg reactant; temperatures in deg C."
+          },
+          {
+            "parameter_code": "settings",
+            "value": {
+              "ambient_temperature_C": 25,
+              "cp_feed_kj_per_kg_k": 0.9,
+              "cp_h2o_steam_kj_per_kg_k": 2,
+              "cp_co2_kj_per_kg_k": 1.1,
+              "cp_liquid_water_kj_per_kg_k": 4.18,
+              "latent_heat_h2o_kj_per_kg": 2257,
+              "free_water_evaporation_cutoff_C": 105,
+              "thermal_factory_unit_per_kg_product_h": 4.029e-14
+            },
+            "unit": "table/json/text",
+            "provenance": "PROP/LIT/ASM",
+            "source_note": "SI S1.2. Heat capacities kJ/(kg K), latent heat kJ/kg, temperatures deg C, factory coefficient unit/(kg dry product h)."
+          },
+          {
+            "parameter_code": "scenario",
+            "value": {
+              "name": "paper_E0",
+              "lambda_heatup": 1.15,
+              "hold_loss_kj_per_kg_h_per_deltaT100K": 22,
+              "gas_exit_temperature_C": 650
+            },
+            "unit": "table/json/text",
+            "provenance": "ASM",
+            "source_note": "SI S1.2. Heat-up factor dimensionless; holding coefficient kJ/(kg h 100 K); gas exit temperature deg C."
+          }
+        ],
+        "process_order": 3
+      }
+    ]
+  },
+  "source_inputs": {
+    "raw_tga_loss_fractions": {
+      "value": {
+        "Ldh": 0.1296,
+        "Ldx": 0.039,
+        "Ldc": 0.0393
+      },
+      "unit": "kg/kg dry non-treated cement",
+      "provenance": "EXP",
+      "source_note": "REAL2020 TGA table; CASE_SCRIPT RAW_LDH/RAW_LDX/RAW_LDC."
+    },
+    "product_tga_loss_fractions": {
+      "value": {
+        "Ldh": 0.011,
+        "Ldx": 0.032,
+        "Ldc": 0.0399
+      },
+      "unit": "kg/kg dry RC650 sample",
+      "provenance": "EXP",
+      "source_note": "REAL2020 TGA table, 650 deg C; CASE_SCRIPT PRODUCT_TGA."
+    },
+    "gas_release_windows": {
+      "value": [
+        {
+          "species": "H2O",
+          "start_C": 25,
+          "end_C": 650,
+          "loss_fraction": 0.13146086577254382
+        },
+        {
+          "species": "CO2",
+          "start_C": 565,
+          "end_C": 650,
+          "loss_fraction": 0.004838338240104673
+        }
+      ],
+      "unit": "deg C; kg gas/kg initial dry feed",
+      "provenance": "DER/ASM",
+      "source_note": "CASE_SCRIPT assumes uniform gas release within each window. Request splits H2O at 565 deg C and combines coincident gases, preserving the same total release and heat."
+    },
+    "molar_masses": {
+      "value": {
+        "CaOH2": 74.093,
+        "H2O": 18.015,
+        "CaCO3": 100.09,
+        "CO2": 44.01
+      },
+      "unit": "g/mol",
+      "provenance": "PROP",
+      "source_note": "CASE_SCRIPT stoichiometric conversions."
+    }
+  },
+  "numerical_derivations": [
+    {
+      "quantity": "stable_raw_mass",
+      "numerical_expression": "1 - 0.1296 - 0.0390 - 0.0393",
+      "value": 0.7921,
+      "unit": "kg/kg dry raw cement",
+      "source": "REAL2020; CASE_SCRIPT"
+    },
+    {
+      "quantity": "solid_yield",
+      "numerical_expression": "0.7921 / (1 - 0.011 - 0.032 - 0.0399)",
+      "value": 0.8637007959873515,
+      "unit": "kg dry product/kg dry feed",
+      "source": "REAL2020; CASE_SCRIPT"
+    },
+    {
+      "quantity": "H2O_release_feed",
+      "numerical_expression": "0.1296 + 0.0390 - 0.8637007959873515 * (0.011 + 0.032)",
+      "value": 0.13146086577254382,
+      "unit": "kg/kg dry feed",
+      "source": "CASE_SCRIPT gas balance"
+    },
+    {
+      "quantity": "CO2_release_feed",
+      "numerical_expression": "0.0393 - 0.8637007959873515 * 0.0399",
+      "value": 0.004838338240104673,
+      "unit": "kg/kg dry feed",
+      "source": "CASE_SCRIPT gas balance"
+    },
+    {
+      "quantity": "CaOH2_reactant_fraction",
+      "numerical_expression": "(0.0390 - 0.8637007959873515 * 0.032) * 74.093 / 18.015",
+      "value": 0.0467284563715289,
+      "unit": "kg/kg dry feed",
+      "source": "CASE_SCRIPT dehydroxylation term"
+    },
+    {
+      "quantity": "CaCO3_reactant_fraction",
+      "numerical_expression": "0.004838338240104673 * 100.09 / 44.01",
+      "value": 0.011003619051399155,
+      "unit": "kg/kg dry feed",
+      "source": "CASE_SCRIPT decarbonation term; endpoint-specific conversion already included"
+    },
+    {
+      "quantity": "mechanical_throughput",
+      "numerical_expression": "1 / 0.8637007959873515",
+      "value": 1.1578083575306148,
+      "unit": "kg/kg dry product",
+      "source": "PREPARATION; 100% mechanical mass retention"
+    },
+    {
+      "quantity": "grinding_electricity_per_kg_ground",
+      "numerical_expression": "1.15 * 10 * 13.6 * (1/sqrt(250) - 1/sqrt(2000)) / 1000",
+      "value": 0.00639439420419702,
+      "unit": "kWh/kg ground solids",
+      "source": "PREPARATION. Grinding precedes thermal mass loss."
+    },
+    {
+      "quantity": "grinding_electricity",
+      "numerical_expression": "1.15 * 10 * 13.6 * (1/sqrt(250) - 1/sqrt(2000)) / 1000 / 0.8637007959873515",
+      "value": 0.007403483050964634,
+      "unit": "kWh/kg dry product",
+      "source": "PREPARATION; Bond interval lies above 100 um"
+    },
+    {
+      "quantity": "crushing_diesel",
+      "numerical_expression": "0.00507 / 0.8637007959873515",
+      "value": 0.005870088372680216,
+      "unit": "MJ/kg dry product",
+      "source": "SI S1.1; PREPARATION"
+    },
+    {
+      "quantity": "crushing_water",
+      "numerical_expression": "0.0007 / 0.8637007959873515",
+      "value": 0.0008104658502714303,
+      "unit": "kg/kg dry product",
+      "source": "SI S1.1; PREPARATION"
+    },
+    {
+      "quantity": "heat_up",
+      "numerical_expression": "1.15 * 902.1645656466928",
+      "value": 1037.4892504936968,
+      "unit": "kJ/kg dry product",
+      "source": "Manuscript eq_activation_heat_balance; SI S1.2"
+    },
+    {
+      "quantity": "holding_heat",
+      "numerical_expression": "22 * holding_time_h * (activation_temperature_C - 25) / 100",
+      "value": 412.5,
+      "unit": "kJ/kg dry product",
+      "source": "SI S1.2"
+    },
+    {
+      "quantity": "total_process_heat",
+      "numerical_expression": "(1037.4892504936968 + 412.5) / 1000",
+      "value": 1.4499892504936969,
+      "unit": "MJ/kg dry product",
+      "source": "SI S1.2"
+    }
+  ],
+  "background": {
+    "required_for_gwp": true,
+    "database": "ecoinvent-3.12-cutoff",
+    "method": [
+      "ecoinvent-3.12",
+      "EF v3.1 no LT",
+      "climate change no LT",
+      "global warming potential (GWP100) no LT"
+    ],
+    "providers": [
+      {
+        "key": "electricity",
+        "code": "2bf03d6f26170fb34a9a28a44375518f",
+        "name": "market for electricity, medium voltage",
+        "location": "DE",
+        "unit": "kilowatt hour",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "diesel",
+        "code": "296e6382d45f0d345f81d498f7866bee",
+        "name": "diesel, burned in building machine",
+        "location": "GLO",
+        "unit": "megajoule",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "water",
+        "code": "cd4d56a192f6ac7bf704e167e749d14e",
+        "name": "market for tap water",
+        "location": "Europe without Switzerland",
+        "unit": "kilogram",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "machine",
+        "code": "5a0b37c3a698f020385f42dbdfbf1b1f",
+        "name": "market for industrial machine, heavy, unspecified",
+        "location": "RER",
+        "unit": "kilogram",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "heat",
+        "code": "eda02fda34ab477c467e7913b32b7649",
+        "name": "market for heat, district or industrial, natural gas",
+        "location": "Europe without Switzerland",
+        "unit": "megajoule",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "thermal_factory",
+        "code": "11ae0019d1883749adbf009f38d67d39",
+        "name": "market for cement factory",
+        "location": "GLO",
+        "unit": "unit",
+        "database": "ecoinvent-3.12-cutoff"
+      }
+    ],
+    "flow_provider_map": {
+      "electricity_kwh": "electricity",
+      "diesel_burned_mj": "diesel",
+      "water_input_kg": "water",
+      "grinding_machine_kg": "machine",
+      "heat_kwh": "heat",
+      "thermal_factory_unit": "thermal_factory"
+    },
+    "excluded_from_characterization": [
+      "solid_loss_kg",
+      "coproduct_kg",
+      "water_to_air_kg"
+    ],
+    "note": "GWP uses these exact activities and the specified method in a licensed local database.",
+    "flow_unit_conversions": {
+      "heat_kwh": {
+        "multiplier": 3.6,
+        "from_unit": "kWh",
+        "to_unit": "MJ"
+      }
+    },
+    "foreground_biosphere": [
+      {
+        "flow": "co2_emitted_kg",
+        "amount_multiplier": 1,
+        "source_note": "Direct process CO2, characterized by the specified method.",
+        "database": "ecoinvent-3.12-biosphere",
+        "code": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "categories": [
+          "air"
+        ],
+        "unit": "kilogram"
+      }
+    ],
+    "energy_scenario": "E0",
+    "delivery_scenario": "F0",
+    "local_gwp_contributions": [
+      "crushing",
+      "bond",
+      "heat_up",
+      "holding",
+      "equipment"
+    ]
+  },
+  "expected": {
+    "foreground": {
+      "basis": "requested_final_dry_product",
+      "allocated_totals": {
+        "electricity_kwh": {
+          "value": 0.007403483050964633,
+          "unit": "kWh"
+        },
+        "heat_kwh": {
+          "value": 0.40277479180380465,
+          "unit": "kWh"
+        },
+        "water_input_kg": {
+          "value": 0.0008104658502714304,
+          "unit": "kg"
+        },
+        "diesel_burned_mj": {
+          "value": 0.005870088372680217,
+          "unit": "MJ"
+        },
+        "grinding_machine_kg": {
+          "value": 5.105934856710011e-07,
+          "unit": "kg"
+        },
+        "thermal_factory_unit": {
+          "value": 1.2087e-13,
+          "unit": "unit"
+        },
+        "co2_emitted_kg": {
+          "value": 0.0056018684509531605,
+          "unit": "kg"
+        },
+        "water_to_air_kg": {
+          "value": 0.15220648907966167,
+          "unit": "kg"
+        }
+      },
+      "initial_feed_required_kg": 1.1578083575306148,
+      "process_electricity_kwh": {
+        "Grinding": 0.007403483050964633
+      },
+      "exchanges": [
+        {
+          "operation": "Route entry",
+          "flow": "Dry feed",
+          "flow_key": "initial_feed_required_kg",
+          "amount": 1.1578083575306148,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "Crushing",
+          "flow": "Diesel used in machinery",
+          "flow_key": "diesel_burned_mj",
+          "amount": 0.005870088372680217,
+          "unit": "MJ",
+          "role": "Input"
+        },
+        {
+          "operation": "Crushing",
+          "flow": "Water",
+          "flow_key": "water_input_kg",
+          "amount": 0.0008104658502714304,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "Grinding",
+          "flow": "Electricity",
+          "flow_key": "electricity_kwh",
+          "amount": 0.007403483050964633,
+          "unit": "kWh",
+          "role": "Input"
+        },
+        {
+          "operation": "Grinding",
+          "flow": "Grinding machinery",
+          "flow_key": "grinding_machine_kg",
+          "amount": 5.105934856710011e-07,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "Thermal activation",
+          "flow": "Process heat",
+          "flow_key": "heat_MJ",
+          "amount": 1.4499892504936969,
+          "unit": "MJ",
+          "role": "Input"
+        },
+        {
+          "operation": "Thermal activation",
+          "flow": "Factory use",
+          "flow_key": "thermal_factory_unit",
+          "amount": 1.2087e-13,
+          "unit": "unit",
+          "role": "Input"
+        },
+        {
+          "operation": "Thermal activation",
+          "flow": "CO₂ released",
+          "flow_key": "co2_emitted_kg",
+          "amount": 0.0056018684509531605,
+          "unit": "kg",
+          "role": "Emission"
+        },
+        {
+          "operation": "Thermal activation",
+          "flow": "Water vapour",
+          "flow_key": "water_to_air_kg",
+          "amount": 0.15220648907966167,
+          "unit": "kg",
+          "role": "Emission"
+        },
+        {
+          "operation": "Route exit",
+          "flow": "Thermally activated recycled cement",
+          "flow_key": "functional_unit_kg",
+          "amount": 1,
+          "unit": "kg",
+          "role": "Product"
+        }
+      ]
+    },
+    "gwp_kg_co2e_per_kg": 0.08854348974744763,
+    "gwp_contributions": {
+      "process_co2": 0.0056018684509531675
+    },
+    "gwp_source": "FIGURE4. Production GWP in kg CO2-eq per kg dry product.",
+    "derived_intermediates": {
+      "tga_total_loss_fraction": 0.1362992040126485,
+      "tga_solid_yield": 0.8637007959873515,
+      "feed_required_per_kg_product": 1.1578083575306148,
+      "total_mass_loss_per_kg_product": 0.15780835753061484,
+      "Q_solid_heating_kJ_per_kg_product": 651.2672011109709,
+      "Q_water_release_kJ_per_kg_product": 143.8448733955813,
+      "Q_CO2_offgas_kJ_per_kg_product": 3.8512845600302983,
+      "Q_reaction_total_kJ_per_kg_product": 103.20120658011038,
+      "Q_min_kJ_per_kg_product": 902.1645656466928,
+      "Q_heatup_adjusted_kJ_per_kg_product": 1037.4892504936968,
+      "Q_hold_loss_kJ_per_kg_product": 412.5,
+      "Q_std_kJ_per_kg_product": 1449.9892504936968,
+      "Q_std_kWh_per_kg_product": 0.40277479180380465
+    }
+  },
+  "sources": {
+    "SI": {
+      "locations": "S1.1 Physical preparation, S1.2 Thermal activation, S2.1 Model inputs and S2.2 GWP contributions."
+    },
+    "THERMAL_MODEL": {
+      "file": "src/calculation/models/thermal_activation.py",
+      "note": "TGA-derived mass balance and Q = 1.15 Q_min + Q_hold, matching manuscript and SI."
+    },
+    "GRINDING_MODEL": {
+      "file": "src/calculation/models/grinding.py",
+      "note": "Bond-Rittinger size reduction; work index 13.6 kWh/t is an adopted recycled-cement-paste proxy."
+    },
+    "EQUIPMENT": {
+      "note": "SI S1.1 and S1.2. Grinding machinery use is 4.41e-7 kg/kg ground solids. Cement factory use is 4.029e-14 unit/(kg dry product h)."
+    },
+    "FIGURE4": {
+      "file": "production_contributions.csv",
+      "note": "Figure 4 production baseline for E0 and F0."
+    },
+    "REAL2020": {
+      "citation": "Real, Carriço, Bogas and Guedes (2020), Influence of the Treatment Temperature on the Microstructure and Hydration Behavior of Thermoactivated Recycled Cement.",
+      "doi": "10.3390/ma13183937",
+      "locations": "Section 2.1 and Table 3."
+    },
+    "CASE_SCRIPT": {
+      "note": "SI A, S1.2. The calculation uses TG data from REAL2020 (Table 3) and the gas-release intervals adopted in this case."
+    },
+    "PREPARATION": {
+      "note": "SI A, S1.1 and S2.1. The 2 mm feed limit and the 250 µm sieve cut approximate F80 and P80. Full dry-solids recovery is assumed for both operations."
+    },
+    "CRUSHING_SOURCE": {
+      "citation": "Moreno-Juez et al. (2020), Table 4; as recorded in SI S1.1.",
+      "note": "5.07 MJ diesel service and 0.7 L water per tonne; water density 1 kg/L.",
+      "doi": "10.1016/j.jclepro.2020.121515"
+    }
+  },
+  "manuscript_basis": {
+    "method_section": "Physical preparation and feedstock conditioning; Thermal activation",
+    "equation_labels": [
+      "eq_grinding_bond",
+      "eq_grinding_rittinger",
+      "eq_grinding_kwh_per_kg",
+      "eq_activation_mass_balance",
+      "eq_activation_heat_balance"
+    ],
+    "case_table_label": "tab:demonstration_coverage",
+    "case_citation_key": "realInfluenceTreatmentTemperature2020",
+    "supplementary_information": "S1.1 Physical preparation, S1.2 Thermal activation, S2.1 Model inputs and S2.2 GWP contributions."
+  },
+  "provenance_legend": {
+    "EXP": "Experimental data",
+    "DER": "Derived value",
+    "LIT": "Literature data or model",
+    "DB": "Database reference",
+    "ASM": "Assumption or adopted proxy",
+    "PROP": "Adopted material property"
+  },
+  "unit_note": "um = micrometre; t = metric tonne; fraction = dimensionless. Empty units indicate categorical or dimensionless API fields.",
+  "fixed_inventory_coefficients": {
+    "Crushing": {
+      "diesel_burned_mj": {
+        "value": 0.00507,
+        "unit": "MJ/kg processed feed",
+        "provenance": "LIT/DER/ASM",
+        "source_note": "CRUSHING_SOURCE; SI S1.1. Diesel-burning service includes machinery and lubrication."
+      },
+      "water_input_kg": {
+        "value": 0.0007,
+        "unit": "kg/kg processed feed",
+        "provenance": "LIT/DER",
+        "source_note": "CRUSHING_SOURCE; SI S1.1."
+      }
+    }
+  }
+}

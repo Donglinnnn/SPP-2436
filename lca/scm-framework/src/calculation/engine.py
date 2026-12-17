@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from math import isfinite
+from src.boundary import build_boundary_record
 
 from .chain import summarize_chain
 from .recording import build_run_record
@@ -56,6 +57,7 @@ def validate_request(payload):
     fu = payload.get("functional_unit_kg", 1.0)
     if isinstance(fu, bool) or not isinstance(fu, (int, float)) or not isfinite(fu) or fu <= 0:
         raise ValueError("functional_unit_kg must be a finite positive number")
+    build_boundary_record(payload, required=True)
     return fu
 
 
@@ -118,6 +120,10 @@ def run_calculation(payload: dict[str, object]) -> CalculationResponse:
             except ValueError as exc:
                 errors.append(str(exc))
     ok = not errors
+    summary["boundary_record"] = build_boundary_record(
+        payload, stage="foreground", summary=summary, required=True,
+        executed_processes=[{"process_name": item.process_name, "process_order": item.process_order}
+                            for item in items if item.metadata.get("status") == "calculated"])
     return CalculationResponse(
         project_id=request.project_id,
         ok=ok,

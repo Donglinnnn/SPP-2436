@@ -1,0 +1,125 @@
+{
+  "code": "CSS-PC",
+  "study": "Meng et al. (2026)",
+  "figure": "5d",
+  "source": "Meng et al. (2026)",
+  "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Assumed sand-to-binder ratio 3 and w/b = 0.50 on a 1 kg binder basis. Pure cement control.",
+  "role": "reference",
+  "reference_code": "CSS-PC",
+  "scm_case": null,
+  "recipe_id": "2eceb3e1-2827-4618-b1a8-3315c2c2e1d7",
+  "recipe_input": {
+    "air_percent": 0,
+    "amounts": {
+      "cement": 1.0,
+      "sand": 3.0,
+      "water": 0.5
+    },
+    "basis": "batch",
+    "cement_code": "ea3191cedb8935ec50f021eb7680c890",
+    "densities": {
+      "cement": 3150,
+      "sand": 2650,
+      "water": 1000
+    },
+    "include_preparation": true,
+    "name": "Paper · CSS-PC · Reference mortar",
+    "performance_tests": [
+      {
+        "curing": "",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "compressive_strength",
+        "property_name": "",
+        "source": "Meng et al. (2026)",
+        "specimen": "",
+        "test_age_days": 28,
+        "test_method_conditions": "",
+        "unit": "MPa",
+        "value": 50.2
+      }
+    ],
+    "preparation_mode": "mixing",
+    "scm_item_id": null,
+    "scm_transport": {
+      "enabled": false
+    },
+    "specimen_class": "mortar",
+    "volume_mode": "absolute"
+  },
+  "method": [
+    "ecoinvent-3.12",
+    "EF v3.1 no LT",
+    "climate change no LT",
+    "global warming potential (GWP100) no LT"
+  ],
+  "background": "ecoinvent 3.12 cut-off",
+  "result": {
+    "basis": "batch",
+    "batch_volume_m3": 0.0019495357891584307,
+    "water_binder_ratio": 0.5,
+    "binder_kg_m3": 512.9426223212228,
+    "fresh_density_kg_m3": 2308.2418004455026,
+    "performance": {
+      "age_days": 28.0,
+      "note": "Within-specimen-class screening only; not proof of performance equivalence.",
+      "strength_mpa": 50.2,
+      "tests": [
+        {
+          "curing": "",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "compressive_strength",
+          "property_name": "",
+          "source": "Meng et al. (2026)",
+          "specimen": "",
+          "test_age_days": 28.0,
+          "test_method_conditions": "",
+          "unit": "MPa",
+          "value": 50.2
+        }
+      ]
+    },
+    "ingredients": [
+      {
+        "ingredient": "cement",
+        "mass_kg_m3": 512.9426223212228
+      },
+      {
+        "ingredient": "sand",
+        "mass_kg_m3": 1538.8278669636684
+      },
+      {
+        "ingredient": "water",
+        "mass_kg_m3": 256.4713111606114
+      }
+    ],
+    "ok": true,
+    "background_fingerprint": "0f9b12282a8eec07e2f080e2fd1ffcafff6136cc1096ee999d667443edb0f413",
+    "energy_scenario_version": "paired-energy-2026-10-v2",
+    "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+    "specimen_class": "mortar",
+    "scm_replacement_fraction": 0.0,
+    "scm_transport": {
+      "gwp_kg_co2e_batch": 0,
+      "gwp_kg_co2e_m3": 0,
+      "included": false
+    },
+    "volume_note": "Density-based absolute-volume closure; conditional estimate, not measured fresh volume.",
+    "warnings": [
+      "SCM delivery is excluded from this recipe. Any inbound transport recorded in the saved SCM remains in the SCM ingredient.",
+      "Delivery of other ingredients, unlisted admixtures, curing/use-stage and end-of-life burdens are excluded.",
+      "Default densities are conversion assumptions. Replace them with measured values where available."
+    ],
+    "preparation": {
+      "included": true,
+      "mode": "mixing"
+    }
+  },
+  "figure_5": {
+    "gwp_kg_co2e_m3": 413.7570342593712,
+    "strength_28d_mpa": 50.2,
+    "index_kg_co2e_m3_mpa": 8.242171997198628
+  },
+  "study_doi": "10.1016/j.conbuildmat.2026.146633"
+}

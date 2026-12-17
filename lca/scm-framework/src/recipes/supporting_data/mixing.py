@@ -2,7 +2,7 @@
 
 The reference mass and machine unit-to-mass conversion are provisional editable
 assumptions in recipes/settings.py. Ordinary paste, mortar and concrete use the
-separately configured mixing inventory resolved by background.preparation().
+local ecoinvent mixing inventory derived by background.preparation().
 """
 
 FOAM_ELECTRICITY_KWH = 0.41

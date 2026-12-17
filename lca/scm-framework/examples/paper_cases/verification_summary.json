@@ -1,0 +1,594 @@
+{
+  "verified_on": "2026-12-14",
+  "baseline_date": "2026-12-13",
+  "verification_kind": "Recalculation of the eight production inventories and Figure 4 GWP contributions.",
+  "case_count": 8,
+  "foreground_checks": 414,
+  "licensed_checks": 422,
+  "inventory_rows": 72,
+  "gwp_contributions": 51,
+  "engine_commit": "f3866dba78b91218bae5ae8eadc2f42039dee1bf",
+  "verified_engine_source_files": 73,
+  "package_hashes": {
+    "run_case.py": "b30e1833122e5833ead0d355965aa3505ff2df7700ed69a943ca79b733ff4ef3",
+    "case_runtime.py": "0962e7e53d7448547a84f74d8581e78732a78b21011e5f632f369c1eb5e0f65f",
+    "framework_source_manifest.json": "90a8ff5ea2cced9080c488566db6c7ca8328c0060ec7a5af44da6da91920ecdb",
+    "paper_model_manifest.json": "8e748a8379738690ace6f961838f33265005d08b12bbdaeab4890b5de16c3cd1",
+    "paper_model/Carbonation.py": "8dc36c442301aa7734c5083916378e698a891a11b8aac2c46ee78f63ff68f260"
+  },
+  "background": {
+    "database": "ecoinvent-3.12-cutoff",
+    "method": [
+      "ecoinvent-3.12",
+      "EF v3.1 no LT",
+      "climate change no LT",
+      "global warming potential (GWP100) no LT"
+    ],
+    "database_bundled": false,
+    "factor_source": "The archived checks used isolated Brightway calculations and the precision conventions recorded for Figure 4. This summary retains the paper reference totals.",
+    "full_precision_and_paper_totals_recorded": false
+  },
+  "cases": {
+    "CDW-MA": {
+      "file": "CDW-MA.json",
+      "sha256": "94dc3939bdd804e993d336bc06af320f16a98b36d4b7a7e6c7865292ddf9b2db",
+      "input_kind": "framework_request",
+      "foreground": {
+        "status": "passed",
+        "checks": 31,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 6,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.01629650998085944,
+          "heat_kwh": 0.0,
+          "water_input_kg": 0.0,
+          "wastewater_treatment_kg": 0.0,
+          "wastewater_release_kg": 0.0,
+          "co2_stored_kg": 0.0,
+          "co2_emitted_kg": 0.0,
+          "water_to_air_kg": 0.0,
+          "solid_loss_kg": 0.0,
+          "coproduct_kg": 0.0,
+          "grinding_machine_kg": 4.41e-07,
+          "heavy_machine_kg": 4.17e-11
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 32,
+        "reference_gwp_kg_co2e_per_kg": 0.008443618793353215,
+        "contributions_checked": 4,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 6.062463412115142e-16,
+          "original_database_written": false
+        }
+      }
+    },
+    "CDWP-T600": {
+      "file": "CDWP-T600.json",
+      "sha256": "6ccbaff4cbd1fe844f2cf67e1749c45076d973e8a7c1632c1aff2db68726a74a",
+      "input_kind": "framework_request",
+      "foreground": {
+        "status": "passed",
+        "checks": 43,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 8,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.0226442348874669,
+          "heat_kwh": 0.2479966226853876,
+          "water_input_kg": 0.0,
+          "wastewater_treatment_kg": 0.0,
+          "wastewater_release_kg": 0.0,
+          "co2_stored_kg": 0.0,
+          "co2_emitted_kg": 0.00019002465814835698,
+          "water_to_air_kg": 0.03590053799596512,
+          "solid_loss_kg": 0.0,
+          "coproduct_kg": 0.0,
+          "grinding_machine_kg": 4.41e-07,
+          "thermal_factory_unit": 8.058e-14
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 44,
+        "reference_gwp_kg_co2e_per_kg": 0.06026493732524479,
+        "contributions_checked": 5,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.459091620427101e-08,
+          "original_database_written": false
+        }
+      }
+    },
+    "CDWP-T700": {
+      "file": "CDWP-T700.json",
+      "sha256": "31a6fee94ce8509248cfc51b7df1e5b546fe5cd970a7adf9153ae7bb389c7732",
+      "input_kind": "framework_request",
+      "foreground": {
+        "status": "passed",
+        "checks": 43,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 8,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.0226442348874669,
+          "heat_kwh": 0.33672966232048707,
+          "water_input_kg": 0.0,
+          "wastewater_treatment_kg": 0.0,
+          "wastewater_release_kg": 0.0,
+          "co2_stored_kg": 0.0,
+          "co2_emitted_kg": 0.025616750728536232,
+          "water_to_air_kg": 0.036813197713517175,
+          "solid_loss_kg": 0.0,
+          "coproduct_kg": 0.0,
+          "grinding_machine_kg": 4.41e-07,
+          "thermal_factory_unit": 8.058e-14
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 44,
+        "reference_gwp_kg_co2e_per_kg": 0.10298725816923333,
+        "contributions_checked": 5,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.459091620427101e-08,
+          "original_database_written": false
+        }
+      }
+    },
+    "CDWP-T800": {
+      "file": "CDWP-T800.json",
+      "sha256": "d2a29cc57af53673941007d31986f72ad947a5457e4f830eb9b104f815b4db60",
+      "input_kind": "framework_request",
+      "foreground": {
+        "status": "passed",
+        "checks": 43,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 8,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.0226442348874669,
+          "heat_kwh": 0.43378841956878916,
+          "water_input_kg": 0.0,
+          "wastewater_treatment_kg": 0.0,
+          "wastewater_release_kg": 0.0,
+          "co2_stored_kg": 0.0,
+          "co2_emitted_kg": 0.053748447657475926,
+          "water_to_air_kg": 0.03782294889038336,
+          "solid_loss_kg": 0.0,
+          "coproduct_kg": 0.0,
+          "grinding_machine_kg": 4.41e-07,
+          "thermal_factory_unit": 8.058e-14
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 44,
+        "reference_gwp_kg_co2e_per_kg": 0.15003737535627817,
+        "contributions_checked": 5,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.459091620427101e-08,
+          "original_database_written": false
+        }
+      }
+    },
+    "RC-T650": {
+      "file": "RC-T650.json",
+      "sha256": "b80cc04a3f9429f5c3cb37f05c44170c2c8924310b81e17ff02b57881b941e5c",
+      "input_kind": "framework_request",
+      "foreground": {
+        "status": "passed",
+        "checks": 46,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 10,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.007403483050964633,
+          "heat_kwh": 0.40277479180380465,
+          "water_input_kg": 0.0008104658502714304,
+          "wastewater_treatment_kg": 0.0,
+          "wastewater_release_kg": 0.0,
+          "co2_stored_kg": 0.0,
+          "co2_emitted_kg": 0.0056018684509531605,
+          "water_to_air_kg": 0.15220648907966167,
+          "solid_loss_kg": 0.0,
+          "thermal_factory_unit": 1.2087e-13,
+          "coproduct_kg": 0.0,
+          "grinding_machine_kg": 5.105934856710011e-07,
+          "diesel_burned_mj": 0.005870088372680217
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 47,
+        "reference_gwp_kg_co2e_per_kg": 0.08854348974744763,
+        "contributions_checked": 6,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.459091620427101e-08,
+          "original_database_written": false
+        }
+      }
+    },
+    "BOFS-AQU": {
+      "file": "BOFS-AQU.json",
+      "sha256": "58fe6c0749dec973bdd52a10cfa2a84bf480564f776f32ba059753f059d8e0e9",
+      "input_kind": "paper_model",
+      "foreground": {
+        "status": "passed",
+        "checks": 90,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 13,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.013527820441975173,
+          "heat_MJ": 0.37974675173522937,
+          "water_input_kg": 0.682074722298186,
+          "wastewater_treatment_m3": 0.0005457110859345497,
+          "co2_makeup_kg": 0.15613808909898297,
+          "co2_emitted_kg": 0.015613808909898294,
+          "co2_stored_kg": 0.14052428018908467,
+          "carbonation_factory_unit": 8.058e-13
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 91,
+        "reference_gwp_kg_co2e_per_kg": -0.0717744761184148,
+        "contributions_checked": 11,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.7712597890246598e-09,
+          "original_database_written": false
+        }
+      }
+    },
+    "BOFS-DRY": {
+      "file": "BOFS-DRY.json",
+      "sha256": "451b501e930d0cc4c2fff607fbea2031bf58902f1be5ba6c047254937edd55b9",
+      "input_kind": "framework_request",
+      "foreground": {
+        "status": "passed",
+        "checks": 29,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 7,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.21351634734534364,
+          "heat_kwh": 0.0,
+          "water_input_kg": 0.0,
+          "wastewater_treatment_kg": 0.0,
+          "wastewater_release_kg": 0.0,
+          "co2_stored_kg": 0.04680202077971595,
+          "co2_emitted_kg": 0.005200224531079548,
+          "water_to_air_kg": 0.0,
+          "solid_loss_kg": 0.0,
+          "carbonation_factory_unit": 2.707488e-10,
+          "co2_makeup_kg": 0.052002245310795496,
+          "co2_makeup_loss_kg": 0.005200224531079548,
+          "water_evaporated_kg": 0.0,
+          "water_in_product_kg": 0.0
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 30,
+        "reference_gwp_kg_co2e_per_kg": 0.07859365253786145,
+        "contributions_checked": 5,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.7712597890246598e-09,
+          "original_database_written": false
+        }
+      }
+    },
+    "CSS-PWC": {
+      "file": "CSS-PWC.json",
+      "sha256": "37e0f4221c423fd8317b0d62f964718a04c81cd8f64715c337655a1692599443",
+      "input_kind": "paper_model",
+      "foreground": {
+        "status": "passed",
+        "checks": 89,
+        "standard_library_only": true,
+        "lcia_status": "not_calculated",
+        "inventory_rows": 12,
+        "calculated_allocated_totals": {
+          "electricity_kwh": 0.005893953297184545,
+          "heat_MJ": 0.3167423266166823,
+          "water_input_kg": 0.2073613493424814,
+          "wastewater_treatment_m3": 7.099771297884504e-05,
+          "co2_makeup_kg": 0.019217330538085255,
+          "co2_emitted_kg": 0.001921733053808524,
+          "co2_stored_kg": 0.01729559748427673,
+          "carbonation_factory_unit": 6.715e-14
+        }
+      },
+      "licensed_lcia": {
+        "status": "passed",
+        "checks": 90,
+        "reference_gwp_kg_co2e_per_kg": 0.00801463169490267,
+        "contributions_checked": 10,
+        "solver_validation": {
+          "method_has_characterization": true,
+          "max_absolute_solver_residual": 1.7712597890246598e-09,
+          "original_database_written": false
+        }
+      }
+    }
+  },
+  "negative_checks": [
+    {
+      "check": "changed_screen_cut_rejected",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: Grinding parameters differ from the source particle sizes"
+    },
+    {
+      "check": "old_fine_K_rejected_CDW-MA",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: fine_K differs from the slope-matched coefficient in SI S1.1"
+    },
+    {
+      "check": "old_fine_K_rejected_CDWP-T600",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: fine_K differs from the slope-matched coefficient in SI S1.1"
+    },
+    {
+      "check": "old_fine_K_rejected_CDWP-T700",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: fine_K differs from the slope-matched coefficient in SI S1.1"
+    },
+    {
+      "check": "old_fine_K_rejected_CDWP-T800",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: fine_K differs from the slope-matched coefficient in SI S1.1"
+    },
+    {
+      "check": "changed_exchange_rejected",
+      "exit_code": 1,
+      "passed": true,
+      "message": "FAILED: exchange.P1 Stirring.electricity_kwh"
+    },
+    {
+      "check": "double_credit_rejected",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: Expected the paper's single source credit"
+    },
+    {
+      "check": "retention_credit_rejected",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: Expected +V for release and -M at the source, with retention recorded separately"
+    },
+    {
+      "check": "modified_paper_model_rejected",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: Paper-model source hash mismatch"
+    },
+    {
+      "check": "modified_framework_rejected",
+      "exit_code": 2,
+      "passed": true,
+      "message": "ERROR: ValueError: Source hash mismatch: src/calculation/models/retained_carbonation.py"
+    }
+  ],
+  "generated_records": {
+    "runs/kr680_20261214/CDW-MA.foreground.json": {
+      "sha256": "66242df3b20725ec5d119e0308e088125ea865856d25fff623bde82392745639",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDW-MA.licensed.json": {
+      "sha256": "fe00d76950d1053b569a595d6191e31b4bc1786adf8cd2d08a9c37adec3f1f6c",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDWP-T600.foreground.json": {
+      "sha256": "811c6aa4549bcce59baccf0169e456c3e49d25fdf1e0b10e095e5fb036941d49",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDWP-T600.licensed.json": {
+      "sha256": "4ce94b538d4dcde7bdfbf0c528c1d8492db583ccf20fa98870c95f33407c9ab6",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDWP-T700.foreground.json": {
+      "sha256": "57d07e01233aa7bfd0ecab378e0364f2fe07f73b2f8f6d3719f0d444512a03db",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDWP-T700.licensed.json": {
+      "sha256": "a4536eba23fbc86da94ac24f4b94e46e2519dcecbffa97b9f8a8289961ac3ff3",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDWP-T800.foreground.json": {
+      "sha256": "4d818d44a9e12268cad0d0918bee5cb513850ca80e08c8e42f772b78fc785f3a",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CDWP-T800.licensed.json": {
+      "sha256": "a7ec62cf8d9ce8817ba9916936706c6e647fab7ab632e4ecac02976be2584612",
+      "tracked": false
+    },
+    "runs/kr680_20261214/RC-T650.foreground.json": {
+      "sha256": "d1f68141b4a84cb90a1cd3a93fbe68256821a788f27158beb5ddbfe2080455d6",
+      "tracked": false
+    },
+    "runs/kr680_20261214/RC-T650.licensed.json": {
+      "sha256": "ec6856ba7cee87aaeca0d992a2b41473141f89759817e4320d59a682a0fa0470",
+      "tracked": false
+    },
+    "runs/kr680_20261214/BOFS-AQU.foreground.json": {
+      "sha256": "f2c71c897639fc7862098c0fefec41f87e4e3fd2deb6e155c5170340ad05b408",
+      "tracked": false
+    },
+    "runs/kr680_20261214/BOFS-AQU.licensed.json": {
+      "sha256": "0cbf858c96f15c7702361a1cdd7b39eb3afbe04d76a87aec612a215a29460f3d",
+      "tracked": false
+    },
+    "runs/kr680_20261214/BOFS-DRY.foreground.json": {
+      "sha256": "c1de89938461be43feebf6ad53f3053fde55d4fa4806b18ba950a28edebf14f3",
+      "tracked": false
+    },
+    "runs/kr680_20261214/BOFS-DRY.licensed.json": {
+      "sha256": "9088822ee594a38090a02abf62a840ca9312773751962616764b6070304a33cd",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CSS-PWC.foreground.json": {
+      "sha256": "a3c06f1a5dced0eac408c13d9d3a68b187c21f0bd3d8bcfb25d84d65d48a8757",
+      "tracked": false
+    },
+    "runs/kr680_20261214/CSS-PWC.licensed.json": {
+      "sha256": "bc97db9f99090598e4a518ef6a95173c0c70997132d20811158fbd5af14f530f",
+      "tracked": false
+    }
+  },
+  "figure_provenance": {
+    "production_baseline_sha256": "7bc6c592a5c93d74e1767a73d6a129d65b217f112a98d55aa070caad7aaf9d77",
+    "production_contributions_sha256": "4b43bd3a01a9f16c201dd5cbfef46b9d438eaafa43f69552236e0ddabe106d06",
+    "figure4_sha256": "98e03e56f091634c133f47e2334530cf579c33674d487515042eceb81befa9c5",
+    "figure4_marked_sha256": "c8e7dec54a49d93ff0e450e72309e6858fe8d25d3e02a7d6e3dbe3e0a1b3ef2c"
+  },
+  "source_archives": {
+    "EQUIPMENT_UPDATE": {
+      "path": "outputs/factory_use_update_20261009/equipment_factors.json",
+      "sha256": "def53c2ff47f8c5e24560dd379985bd18383ad0c9bff17a32d80678e5dc5e6a9"
+    },
+    "CDWP_CASE": {
+      "path": "outputs/co2_baseline_adopted_20260922/source_snapshot/case_baggio_cdwp_thermal_activation.py",
+      "sha256": "daa07bd264bfd4c48eb23397337674ba61970811806c11fbb37e9e635ffe1dae"
+    },
+    "RC_CASE": {
+      "path": "outputs/co2_baseline_adopted_20260922/source_snapshot/case_real_thermoactivated_recycled_cement.py",
+      "sha256": "d4566dc39aa09faf18c9bbcab352e9d1c4d377cee75682ade0524612e7c3209a"
+    },
+    "BOFS_CASE": {
+      "path": "outputs/co2_baseline_adopted_20260922/source_snapshot/case_CarbonNEW_bofs_aqueous_carbonation.py",
+      "sha256": "65f00f959178d979d9933f1fba497004fe5100f376c219fcb725bfc57c8893d0"
+    },
+    "CSS_CASE": {
+      "path": "outputs/co2_baseline_adopted_20260922/source_snapshot/case_meng_pressurized_stirred_carbonation.py",
+      "sha256": "1b8f1aaef11af2905b702a19edb5fbaab4ca78913289ee7c4f39d76c02e1b4c3"
+    },
+    "PAPER_CARBONATION_MODEL": {
+      "path": "outputs/co2_baseline_adopted_20260922/source_snapshot/Carbonation.py",
+      "sha256": "8dc36c442301aa7734c5083916378e698a891a11b8aac2c46ee78f63ff68f260"
+    },
+    "RC_PREPARATION_INPUTS": {
+      "path": "outputs/rc_t650_preparation_adopted_20260913/inputs/preparation_calculation/inputs.json",
+      "sha256": "2ea641b4854a7953bef634caa19c07d06893fa69fc2c3509722025abdf930b87"
+    },
+    "RC_PREPARATION_RESULTS": {
+      "path": "outputs/rc_t650_preparation_adopted_20260913/inputs/preparation_calculation/results.json",
+      "sha256": "76e817efab26306d022b35a727823a1936dde19e8f17701e534705879950589c"
+    },
+    "C0_ADOPTED": {
+      "path": "outputs/co2_baseline_adopted_20260922/co2_supply_scenarios.json",
+      "sha256": "3e835077e2b4162b367b0448a8fff44006becb1fa0e273f30d584c967ef1f700"
+    },
+    "C0_CAPTURE_LCIA": {
+      "path": "outputs/co2_baseline_adopted_20260922/inputs/co2_supply_provenance/co2_c2_lcia_20260922/results.json",
+      "sha256": "5c7eba1b85a130b9c4dd1498a001e8f2ca33778951c9646aa5d3bfb9722303b8"
+    },
+    "C0_FREIGHT": {
+      "path": "outputs/co2_baseline_adopted_20260922/inputs/co2_supply_provenance/co2_common_transport_20260922/results.json",
+      "sha256": "56943d74a0353f8d08c5f07acde030823a0ca7bf450565f7751e01351d883050"
+    },
+    "FIGURE6_RECALC": {
+      "path": "outputs/figure6_mixed_bofs300_20261012/recalculate.py",
+      "sha256": "23b03579351a637630dd6ae549c5cb41933c89b34c9c73f9abe85cc40b0fcdb1"
+    },
+    "FILL_RECALC": {
+      "path": "outputs/fill_fraction_sensitivity_20261011/recalculate.py",
+      "sha256": "c25752f2b44aa7eb425e4b2b3bc378ac4a41ad0491a3c510b0c98dcd2ef8353f"
+    },
+    "FIG4_BASELINE": {
+      "path": "outputs/kr680_independent_20261213/fig4/production_baseline.csv",
+      "sha256": "7bc6c592a5c93d74e1767a73d6a129d65b217f112a98d55aa070caad7aaf9d77"
+    },
+    "FIG4_CONTRIBUTIONS": {
+      "path": "outputs/kr680_independent_20261213/fig4/production_contributions.csv",
+      "sha256": "4b43bd3a01a9f16c201dd5cbfef46b9d438eaafa43f69552236e0ddabe106d06"
+    },
+    "CARBON_BALANCE": {
+      "path": "outputs/kr680_independent_20261213/fig4/carbonation_baseline.csv",
+      "sha256": "84ebce651030f128c61e5ff0757e14de41063c35b54b82ec3bd9dc24f02456bd"
+    },
+    "FIGURE4_SCRIPT": {
+      "path": "outputs/kr680_independent_20261213/fig4/gen_fig4.py",
+      "sha256": "2e6f2e65513de9f64e8213c3f1aceb9553156041cb939ffd9c2c32d24a583ec1"
+    },
+    "BOFS-AQU": {
+      "path": "outputs/carbonation_baseline_20261212/BOFS-AQU/project_request.json",
+      "sha256": "7e06d96595ba44b095b477bfb3d20cd4248d8d92a9ed2cce2a725638a29740de"
+    },
+    "BOFS-DRY": {
+      "path": "outputs/carbonation_baseline_20261212/BOFS-DRY/project_request.json",
+      "sha256": "7cfa5350caba6c66f07c03eaef24ffab8ed51d6ec0739ec9dc7320c38efb9a5e"
+    },
+    "CSS-PWC": {
+      "path": "outputs/carbonation_baseline_20261212/CSS-PWC/project_request.json",
+      "sha256": "39bc0d84fda0b731bece1397cd0387b674a7041f39330b5d16976f03d5250b7a"
+    },
+    "FIG4_GRINDING": {
+      "path": "outputs/kr680_independent_20261213/fig4/grinding_audit.csv",
+      "sha256": "2dfa2972d4f731ccbfab028636e12db75972d3ff0a8abec890c5915580553393"
+    },
+    "SI_A": {
+      "path": "framewrok_result/Submit/SI/SA_ParameterAndInventories.xlsx",
+      "sha256": "626d218b7da0921b395b333a124e078443e0b8bcd736d303b89aa7a902877d3d"
+    },
+    "INVENTORY_CHECK": {
+      "path": "outputs/si_kr680_20261213/S5_Production_baseline_matrix.xlsx",
+      "sha256": "68f62406f912d7c1e9db81dd0e32e0dbb8305b3497b8dd25524dffb4bc23c720"
+    },
+    "CDW-MA_KR680": {
+      "path": "outputs/kr680_independent_20261213/checks/CDW-MA_baseline.json",
+      "sha256": "565fbd4b5f74c9e785aa66f80a54f76f21d300643d159771ad9fa8517e311c74"
+    },
+    "CDWP-T600_KR680": {
+      "path": "outputs/kr680_independent_20261213/checks/CDWP-T600_baseline.json",
+      "sha256": "1a9192e12c8d5ca5a3391d11b4e0543676f4ec306aed8b538b42a2ece2044d2b"
+    },
+    "CDWP-T700_KR680": {
+      "path": "outputs/kr680_independent_20261213/checks/CDWP-T700_baseline.json",
+      "sha256": "05322aa7f543c5db7b0b0c0529f919a80df270d1788faec1d12804ea32d857a9"
+    },
+    "CDWP-T800_KR680": {
+      "path": "outputs/kr680_independent_20261213/checks/CDWP-T800_baseline.json",
+      "sha256": "c103b85511076a48bebf9976b50fb554fb1f5f96babf2654b1895d847ff805a2"
+    }
+  },
+  "runtime": {
+    "foreground_python": "3.10.11 (v3.10.11:7d4cc5aa85, Apr  4 2023, 19:05:19) [Clang 13.0.0 (clang-1300.0.29.30)]",
+    "licensed_python": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:59:26) [Clang 19.1.7 ]"
+  },
+  "kr680_checks": {
+    "cases": [
+      "CDW-MA",
+      "CDWP-T600",
+      "CDWP-T700",
+      "CDWP-T800"
+    ],
+    "coefficient_kWh_um_per_t": 680,
+    "method": "K_R = 5 W_i sqrt(x_tr), SI A S1.1",
+    "SI_tables": [
+      "S2.1",
+      "S2.2",
+      "S3.3",
+      "S3.5"
+    ],
+    "input_values": 72,
+    "inventory_rows": 30,
+    "gwp_contributions": 19,
+    "largest_contribution_difference": 5.551115123125783e-17,
+    "largest_net_difference": 5.551115123125783e-17
+  },
+  "status": "passed"
+}

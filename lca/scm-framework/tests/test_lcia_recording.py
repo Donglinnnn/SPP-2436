@@ -4,8 +4,11 @@ import json
 import unittest
 from unittest.mock import patch
 
+from boundary_helpers import boundary_material, synthetic_co2_freight
+
+from src.boundary import build_boundary_record
 from src.recipes.recording import finalize_lcia_recording
-from src.recipes.electricity_scenarios import ENERGY_SCENARIO_VERSION
+from src.recipes.electricity_scenarios import ENERGY_SCENARIO_VERSION, SCENARIOS
 from src.calculation.process_settings.carbonation import INPUT_DEFAULTS_VERSION
 
 
@@ -18,7 +21,8 @@ def provider(code='electricity', unit='kilowatt hour'):
 def records(fu=2):
     flows = ('electricity_kwh', 'heat_kwh', 'wastewater_treatment_kg', 'co2_stored_kg',
              'co2_emitted_kg', 'co2_makeup_kg', 'co2_makeup_loss_kg')
-    return dict(route=dict(functional_unit_kg=fu), inputs=[dict(value=3)],
+    return dict(boundary_record=build_boundary_record(dict(material=boundary_material(),
+                    functional_unit_kg=fu)), route=dict(functional_unit_kg=fu), inputs=[dict(value=3)],
                 A=dict(exchanges=[dict(native_quantity=7)]), B=dict(steps=[dict(scale=2)]),
                 C=dict(status='unlinked_foreground', exchanges=[
                     dict(exchange_id=f'op-1:{flow}', flow_key=flow)
@@ -80,17 +84,21 @@ class LciaRecordTests(unittest.TestCase):
         self.assertNotIn('co2_supply_factor', serialized)
 
     def test_derived_supply_is_not_claimed_as_database_activity(self):
-        args = resolution_data()
-        derived = dict(code='paper-E1', scenario='E1', name='Derived electricity',
-                       location='DE', unit='kilowatt hour')
-        args['settings']['electricity_scenario'] = 'E1'
-        args['electricity_source'] = derived
-        args['processes'][0]['contributions'][0]['provider'] = derived
-        output = finalize_lcia_recording(records(1), **args)
-        link = output['C']['provider_links'][0]
-        self.assertEqual(link['status'], 'resolved_derived_supply')
-        self.assertEqual(len(link['component_identities']), 4)
-        self.assertNotIn('database', link['provider'])
+        for key in ('E1', 'E2'):
+            with self.subTest(scenario=key):
+                args = resolution_data()
+                derived = dict(code='paper-' + key, scenario=key, name='Derived electricity',
+                               location='DE', unit='kilowatt hour')
+                args['settings']['electricity_scenario'] = key
+                args['electricity_source'] = derived
+                args['processes'][0]['contributions'][0]['provider'] = derived
+                output = finalize_lcia_recording(records(1), **args)
+                link = output['C']['provider_links'][0]
+                self.assertEqual(link['status'], 'resolved_derived_supply')
+                components = link['component_identities']
+                self.assertEqual(len(components), 4)
+                self.assertEqual(components[0]['code'], SCENARIOS[key]['generation_code'])
+                self.assertNotIn('database', link['provider'])
 
     def test_source_inventory_is_recorded_as_authored_inventory(self):
         args = resolution_data()
@@ -99,7 +107,7 @@ class LciaRecordTests(unittest.TestCase):
 
     def test_actual_calculation_preserves_results_with_recording(self):
         from src.recipes import calculation as calc
-        payload = dict(functional_unit_kg=3, lca_settings=dict(model_version=2,
+        payload = dict(material=boundary_material(), functional_unit_kg=3, lca_settings=dict(model_version=2,
             energy_scenario_version=ENERGY_SCENARIO_VERSION,
             input_defaults_version=INPUT_DEFAULTS_VERSION), processes=[dict(
             process_name='Grinding', process_order=1,
@@ -130,7 +138,7 @@ class LciaRecordTests(unittest.TestCase):
 
     def test_carbonation_alias_and_authored_supply_record_actual_choices(self):
         from src.recipes import calculation as calc
-        payload = dict(functional_unit_kg=4, processes=[dict(
+        payload = dict(material=boundary_material(), functional_unit_kg=4, processes=[dict(
             process_name='Carbonation', process_order=1,
             parameters=[dict(parameter_code=key, value=value) for key, value in [
                 ('carbonation_model', 'general_operating_v2'), ('co2_uptake_kg', .1),
@@ -141,7 +149,7 @@ class LciaRecordTests(unittest.TestCase):
         def exact(name, location, unit):
             return dict(provider(name, unit), location=location)
         for source in ('C0', 'C1', 'C2'):
-            with self.subTest(source=source), \
+            with self.subTest(source=source), synthetic_co2_freight() as read_freight, \
                     patch.object(calc.bg, 'catalogue', return_value=dict(providers=providers)), \
                     patch.object(calc.bg, 'sensitivity_energy', return_value=(provider(), None, provider('heat', 'megajoule'), None)), \
                     patch.object(calc.bg, 'exact_activity', side_effect=exact), \
@@ -164,13 +172,21 @@ class LciaRecordTests(unittest.TestCase):
                 self.assertIn('co2_stored_kg', links)
                 self.assertNotIn('co2_makeup_loss_kg', links)
                 self.assertEqual(resolution['co2_supply_inventory']['source'], source)
-                self.assertEqual(len(resolution['co2_supply_inventory']['exchanges']),
-                                 len(calc.CO2_SOURCES[source]['entries']) + len(calc.CO2_SOURCES[source]['elementary']))
+                exchanges = resolution['co2_supply_inventory']['exchanges']
+                self.assertEqual(len(exchanges), {'C0': 12, 'C1': 3, 'C2': 1}[source])
+                freight = [(row['provider']['code'], row['quantity']) for row in exchanges
+                           if row['unit'] == 'ton kilometer']
+                if source == 'C2':
+                    read_freight.assert_not_called()
+                    self.assertEqual(freight, [])
+                else:
+                    read_freight.assert_called_once()
+                    self.assertCountEqual(freight, [('road', .1235), ('rail', .6543)])
                 self.assertNotIn('987654.321', json.dumps(resolution))
 
     def test_process_heat_is_characterized_in_mj_once(self):
         from src.recipes import calculation as calc
-        payload = dict(functional_unit_kg=1, lca_settings=dict(model_version=2,
+        payload = dict(material=boundary_material(), functional_unit_kg=1, lca_settings=dict(model_version=2,
             energy_scenario_version=ENERGY_SCENARIO_VERSION,
             input_defaults_version=INPUT_DEFAULTS_VERSION,
             electricity_scenario='E0', co2_source='C1'),
@@ -184,7 +200,7 @@ class LciaRecordTests(unittest.TestCase):
                      for key, _ in calc.FLOW_MAP.values()}
         factors = lambda rows: {row['code']: {'electricity': 2, 'heat': .1}.get(row['code'], 0)
                                 for row in rows}
-        with patch.object(calc.bg, 'catalogue', return_value=dict(providers=providers)), \
+        with synthetic_co2_freight(), patch.object(calc.bg, 'catalogue', return_value=dict(providers=providers)), \
                 patch.object(calc.bg, 'sensitivity_energy', return_value=(provider(), None,
                     provider('heat', 'megajoule'), None)), \
                 patch.object(calc.bg, 'exact_activity', side_effect=lambda name, location, unit: dict(provider(name, unit), location=location)), \

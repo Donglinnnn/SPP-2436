@@ -4,9 +4,16 @@ from typing import Any
 
 from src.db import row_to_dict
 from src.contracts import parameter_value_text
+from src.boundary import validate_material_boundary
+from src.recipes import examples
 from src.recipes.model_contract import (
     IncompatibleModelError, require_current_processes, require_current_settings,
 )
+
+
+def _decode_characterizations(item: dict[str, Any]) -> dict[str, Any]:
+    item["characterizations"] = json.loads(item.pop("characterizations_json") or "[]")
+    return item
 
 
 def list_projects(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -24,6 +31,13 @@ def list_projects(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             p.created_at,
             m.material_type,
             m.material_name,
+            m.entry_state,
+            m.pre_entry_processing,
+            m.boundary_source,
+            m.material_form,
+            m.particle_size,
+            m.moisture_condition,
+            m.characterizations_json,
             COUNT(pi.id) AS process_count
         FROM pathways p
         LEFT JOIN materials m ON m.pathway_id = p.id
@@ -34,8 +48,13 @@ def list_projects(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     ).fetchall()
 
     projects: list[dict[str, Any]] = []
+    example_ids = examples.saved_ids(conn, 'project_id')
+    remaining = 30  # Keep the existing personal history window alongside the examples.
     for row in rows:
-        item = row_to_dict(row)
+        is_example = row['id'] in example_ids
+        if not is_example and remaining == 0:
+            continue
+        item = _decode_characterizations(row_to_dict(row))
         flow_chart_raw = item.pop("flow_chart_json")
         item["flow_chart"] = json.loads(flow_chart_raw) if flow_chart_raw else []
         settings = json.loads(item.pop("lca_settings_json") or "{}")
@@ -48,9 +67,10 @@ def list_projects(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             continue
         item["energy_scenario_version"] = settings.get("energy_scenario_version")
         item["input_defaults_version"] = settings.get("input_defaults_version")
+        item["is_example"] = is_example
         projects.append(item)
-        if len(projects) == 30:
-            break
+        if not is_example:
+            remaining -= 1
     return projects
 
 
@@ -99,13 +119,14 @@ def get_project(conn: sqlite3.Connection, project_id: int) -> tuple[dict[str, An
     pathway_payload['lca_settings'] = settings
     pathway_payload['energy_scenario_version'] = settings['energy_scenario_version']
     pathway_payload['input_defaults_version'] = settings['input_defaults_version']
-    return pathway_payload, (row_to_dict(material) if material else None), process_payload
+    return pathway_payload, (_decode_characterizations(row_to_dict(material)) if material else None), process_payload
 
 
-def create_project_record(conn: sqlite3.Connection, payload: dict[str, Any], *, default_material_type: str, default_reference_product: str, default_system_boundary: str) -> int:
+def create_project_record(conn: sqlite3.Connection, payload: dict[str, Any], *, default_material_type: str, default_reference_product: str, default_system_boundary: str, preset_id: int | None = None) -> int:
     require_current_settings(payload.get('lca_settings'), label='Project')
     require_current_processes(payload.get('processes'), label='Project')
     material = payload["material"]
+    boundary = validate_material_boundary(material, required=False)
     processes = payload["processes"]
     location = material.get("location") or payload.get("location") or ""
     flow_chart = payload.get("flow_chart") or []
@@ -114,6 +135,7 @@ def create_project_record(conn: sqlite3.Connection, payload: dict[str, Any], *, 
     cursor = conn.execute(
         """
         INSERT INTO pathways (
+            id,
             product_type,
             pathway_name,
             reference_product,
@@ -123,9 +145,10 @@ def create_project_record(conn: sqlite3.Connection, payload: dict[str, Any], *, 
                 functional_unit_kg,
                 lca_settings_json
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
+            preset_id,
             payload["product_type"],
             pathway_name,
             payload.get("reference_product") or default_reference_product,
@@ -146,15 +169,29 @@ def create_project_record(conn: sqlite3.Connection, payload: dict[str, Any], *, 
             material_type,
             material_name,
             feedstock_burden_rule,
+            entry_state,
+            pre_entry_processing,
+            boundary_source,
+            material_form,
+            particle_size,
+            moisture_condition,
+            characterizations_json,
             note
         )
-        VALUES (?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             pathway_id,
             material.get("material_type") or default_material_type,
             material["material_name"],
             material.get("feedstock_burden_rule") or "",
+            boundary["entry_state"],
+            boundary["pre_entry_processing"],
+            boundary["boundary_source"],
+            boundary["material_form"],
+            boundary["particle_size"],
+            boundary["moisture_condition"],
+            json.dumps(boundary["characterizations"], ensure_ascii=False, allow_nan=False),
             material.get("note") or "",
         ),
     )

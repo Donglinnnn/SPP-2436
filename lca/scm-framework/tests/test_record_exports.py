@@ -4,6 +4,8 @@ import io
 import json
 import unittest
 
+from boundary_helpers import boundary_material
+
 from src.calculation.engine import run_calculation
 from src.calculation.recording import export_record_csv, export_record_json
 from src.recipes.electricity_scenarios import ENERGY_SCENARIO_VERSION
@@ -11,7 +13,7 @@ from src.calculation.process_settings.carbonation import INPUT_DEFAULTS_VERSION
 
 
 def example_request():
-    return dict(pathway_name="Example grinding", functional_unit_kg=3, processes=[dict(
+    return dict(material=boundary_material(), pathway_name="Example grinding", functional_unit_kg=3, processes=[dict(
         process_name="Grinding", process_order=1,
         parameters=[dict(parameter_code=key, value=value, unit=unit,
                          provenance="EXP" if key == "F80_um" else None,
@@ -89,7 +91,7 @@ class RecordExportTests(unittest.TestCase):
 
     def test_nonfinite_descriptive_metadata_does_not_break_calculation(self):
         payload = example_request()
-        payload["material"] = {"note": float("inf")}
+        payload["material"]["note"] = float("inf")
         response = run_calculation(payload)
         self.assertTrue(response.ok, response.errors)
         exported = json.loads(export_record_json(response.records))

@@ -32,16 +32,6 @@ FIXED_INVENTORIES = {
             exchange("heavy_machine_kg", "Heavy machine", 5.64e-10, "kg", HEAVY_MACHINE),
         ],
     },
-    "Sorting": {
-        "id": "cycle2-sorting-v1", "source_function": "S1.1 Pysical, sorting inventory (including E29-E30)",
-        "source_file": "SI1-3_ParameterAndInventories.xlsx",
-        "exchanges": [
-            exchange("electricity_kwh", "Electricity", 3.70e-3, "kWh", ELECTRICITY),
-            exchange("diesel_burned_mj", "Diesel combustion", 4.37e-3, "MJ", "market for diesel, burned in building machine, GLO"),
-            exchange("hydraulic_digger_m3", "Hydraulic digger", 3.53e-4, "m³", "excavation, hydraulic digger, RER"),
-            exchange("sorting_facility_unit", "Sorting facility", 1.0e-10, "unit", "sorting facility construction, for construction waste, RoW"),
-        ],
-    },
     "Screening": {
         "id": "cycle2-screening-v1", "source_function": "Fixed screening inventory",
         "exchanges": [

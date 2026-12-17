@@ -1,6 +1,6 @@
 # SCM calculation core
 
-The Python entry point is `run_calculation(payload)` in `engine.py` (also exported from `__init__.py`). It accepts an SCM process list and returns a foreground inventory, warnings, errors, and a process-chain summary. It does not access Flask, SQLite, or ecoinvent.
+The Python entry point is `run_calculation(payload)` in `engine.py` (also exported from `__init__.py`). It accepts an SCM process list and returns a foreground inventory, warnings, errors, and a process-chain summary. Only Sorting reads the local Brightway project during foreground calculation.
 
 The calculation path is:
 
@@ -29,7 +29,7 @@ calculation/
 │   ├── equipment.py               # adopted reactor reference configuration
 │   ├── infrastructure.py          # product-basis grinding and plant-use coefficients
 │   ├── grinding_materials.py      # Bond indices and sourced calibration anchors
-│   ├── operation_inventories.py   # crushing, sieving, sorting and screening
+│   ├── operation_inventories.py   # crushing, sieving and screening
 │   ├── co2_supply.py              # optional CO2 energy-helper assumptions
 │   └── version.py                # reference catalogue version
 ├── process_settings/              # inputs, validation rules and editable defaults
@@ -105,8 +105,8 @@ LCA characterization and mix design are a separate layer in `../recipes/calculat
 
 ## Equipment and compression inventories
 
-The user-supplied `SI1-3_ParameterAndInventories.xlsx` is the source for the
-equipment coefficients in `supporting_data/infrastructure.py`:
+Supplementary Information A (Tables S1.1–S1.3) documents the equipment
+coefficients used in `supporting_data/infrastructure.py`.
 
 - Grinding defaults to 4.41e-7 kg equipment per kg dry ground product. This
   coefficient is independent of the electricity inventory's mass basis.
@@ -121,11 +121,27 @@ equipment coefficients in `supporting_data/infrastructure.py`:
 Factory coefficients are editable in the process settings. Each resulting
 equipment exchange carries its unit, source and mass-normalization basis;
 the serial chain then scales it to final product demand and applies allocation.
-Sorting includes 0.00437 MJ diesel and 0.000353 m³ hydraulic excavation per
-reference kg, using the selected sorting inventory basis.
 
 Carbonation P3 includes both headspace charging and external makeup CO2
 compression. Headspace electricity is divided by batch feed mass; makeup CO2
 is already on a per-kg-feed basis and is not divided by batch mass again.
 The two components are recorded separately. A direct P3 override replaces
 their total. Drying retains the existing 80 K temperature-rise default.
+
+## Sorting
+
+`src/recipes/sorting_inventory.py` reads the direct inputs of
+`treatment of waste concrete gravel, sorting plant` (RoW, activity code
+`8d427e73fe795fc56e449519ceca049e`) from the local `ecoinvent-3.12-cutoff` database.
+The negative reference flow denotes waste treatment. Its magnitude gives the
+mass of feed processed. The module sums nine low-voltage electricity inputs
+and retains diesel combustion, hydraulic excavation and sorting facility use.
+The route applies its own electricity scenario and other providers to these
+four quantities. The full treatment activity is excluded from LCIA to avoid
+counting those inputs twice.
+
+The inventory uses `processed_input` exclusively. Recovery converts each input
+to a kg of sorted product once, before route scaling and allocation. For a
+10 kg feed yielding 8 kg of product, that multiplier is 1.25. Older projects
+using the fixed inventory require confirmation in the Sorting panel. If the
+local inventory cannot be read or verified, calculation stops for that route.

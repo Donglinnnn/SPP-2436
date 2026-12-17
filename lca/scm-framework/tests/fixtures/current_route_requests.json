@@ -34,7 +34,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -81,7 +87,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -95,7 +107,13 @@
             "process_order": 1,
             "parameters": []
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -118,7 +136,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -149,7 +173,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -172,7 +202,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -208,7 +244,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -243,7 +285,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -277,7 +325,13 @@
               }
             ]
           }
-        ]
+        ],
+        "material": {
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
+        }
       }
     },
     {
@@ -289,7 +343,11 @@
         "material": {
           "material_type": "synthetic",
           "material_name": "Test feed",
-          "feedstock_burden_rule": "cutoff"
+          "feedstock_burden_rule": "excluded waste burden",
+          "entry_state": "Synthetic prepared mineral feed at the first operation inlet.",
+          "pre_entry_processing": "Earlier preparation is outside this synthetic route; no upstream inventory is assigned.",
+          "boundary_source": "Explicit synthetic test assumption; not an experimental claim.",
+          "material_form": "powder"
         },
         "processes": [
           {

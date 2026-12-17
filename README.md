@@ -42,5 +42,5 @@ The [SPP 2436 LCA working group](https://www.wib.tu-darmstadt.de/spp2436/coordin
 The first collection is the [SCM LCA framework website](lca/scm-framework/README.md), which supports process-data collection, SCM foreground inventories, climate-impact assessment with a separately configured background database, and concrete/mortar/paste recipes. The repository does not contain licensed ecoinvent data.
 
 ## Citation and reuse
-From Laboratory Characterization to Foreground Life Cycle Inventories: A Process-Based LCA Framework for Waste-Derived Supplementary Cementitious Materials
+From laboratory scale data to foreground life cycle inventories: An open-source process-based LCA framework for waste-derived supplementary cementitious materials
 

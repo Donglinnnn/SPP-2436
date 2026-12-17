@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 from math import isfinite
+from src.recipes.carbon_accounting import CARBON_ACCOUNTING_VERSION, LEGACY
 
 
 SCHEMA_VERSION = "1.0"
@@ -110,13 +111,23 @@ def build_run_record(request, items, summary, *, functional_unit_kg, errors=()):
                 "provider": None,
             })
     complete = summary.get("status") == "complete" and not errors
+    boundary_record = deepcopy(summary.get("boundary_record"))
+    # Record the selection without claiming to have evaluated it. The LCA
+    # contract validates this declaration before any characterization occurs.
+    settings = request.lca_settings if isinstance(request.lca_settings, dict) else {}
+    carbon_accounting = deepcopy(settings.get('carbon_accounting'))
+    if carbon_accounting is None:
+        carbon_accounting = {'mode': LEGACY}
     record = {
         "schema_version": SCHEMA_VERSION,
+        "boundary_record": boundary_record,
         "route": {
             "project_id": request.project_id, "pathway_name": request.pathway_name,
             "reference_product": request.reference_product, "system_boundary": request.system_boundary,
             "functional_unit_kg": functional_unit_kg,
+            "lca_settings": deepcopy(settings),
             "material": deepcopy(vars(request.material)) if request.material else None,
+            "boundary_record": deepcopy(boundary_record),
         },
         "inputs": parameters,
         "A": {"operations": operations, "exchanges": native_rows},
@@ -131,6 +142,10 @@ def build_run_record(request, items, summary, *, functional_unit_kg, errors=()):
             "note": "Engine totals are retained unchanged, including diagnostic and alias keys. They are not an independently characterized inventory.",
         },
         "C": {
+            "carbon_accounting": carbon_accounting,
+            "carbon_accounting_version": CARBON_ACCOUNTING_VERSION,
+            "carbon_accounting_status": "declared_not_characterized",
+            "boundary_record": deepcopy(boundary_record),
             "status": "unlinked_foreground" if complete else "incomplete",
             "basis": "requested_final_dry_product", "exchanges": final_rows,
             "provider_links": [], "lcia_status": "not_calculated",
@@ -161,12 +176,17 @@ def export_record_csv(record, table="C"):
     if table not in tables:
         raise ValueError("table must be inputs, A, B, C or providers")
     rows = tables[table]
-    fields = list(dict.fromkeys(["run_id", "schema_version", *[key for row in rows for key in row]]))
+    fields = list(dict.fromkeys(["run_id", "schema_version", "boundary_record",
+                                "carbon_accounting", "carbon_accounting_version",
+                                "carbon_accounting_status", *[key for row in rows for key in row]]))
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fields)
     writer.writeheader()
     for row in rows:
-        values = {"run_id": record.get("run_id"), "schema_version": record.get("schema_version"), **row}
+        values = {"run_id": record.get("run_id"), "schema_version": record.get("schema_version"),
+                  "boundary_record": record.get("boundary_record"),
+                  **{key: record.get('C', {}).get(key) for key in (
+                      'carbon_accounting', 'carbon_accounting_version', 'carbon_accounting_status')}, **row}
         for key, value in values.items():
             if isinstance(value, (dict, list)):
                 values[key] = json.dumps(value, ensure_ascii=False, allow_nan=False)

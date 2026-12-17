@@ -1,6 +1,12 @@
-"""SI equipment and sorting quantities keep their declared product mass basis."""
+"""Test equipment and sorting quantities on their respective mass bases."""
 
 import unittest
+from unittest.mock import patch
+
+from boundary_helpers import boundary_material
+from sorting_helpers import synthetic_sorting
+from src.recipes import background as bg
+from src.recipes.sorting_inventory import ACTIVITY_CODE
 
 from src.calculation.engine import run_calculation
 from src.calculation.modules.grinding import calculate_grinding
@@ -15,7 +21,7 @@ def process(name, **values):
 
 
 def route(name, **values):
-    return run_calculation(dict(pathway_name="SI inventory checks", functional_unit_kg=3,
+    return run_calculation(dict(material=boundary_material(), pathway_name="SI inventory checks", functional_unit_kg=3,
                                 processes=[process(name, **values)]))
 
 
@@ -26,17 +32,48 @@ def grinding_result(**values):
 
 
 class SIPhysicalInventoryTests(unittest.TestCase):
-    def test_sorting_inventory_per_product_with_recovery_and_allocation(self):
-        result = route("Sorting", input_mass_kg=10, output_mass_kg=8,
-                       coproduct_fraction=.5, allocation_method="mass")
+    def test_sorting_inventory_per_feed_with_recovery_and_allocation(self):
+        with synthetic_sorting():
+            result = route("Sorting", input_mass_kg=10, output_mass_kg=8,
+                           coproduct_fraction=.5, allocation_method="mass")
         self.assertTrue(result.ok, result.errors)
         totals = result.summary["totals"]
-        self.assertAlmostEqual(totals["diesel_burned_mj"], .00437 * 3)
-        self.assertAlmostEqual(totals["hydraulic_digger_m3"], .000353 * 3)
+        feed = 3 / .8
+        self.assertAlmostEqual(result.summary["initial_feed_required_kg"], feed)
         factor = 1 / (1 + (.25 * .5))
-        self.assertAlmostEqual(result.summary["allocated_totals"]["diesel_burned_mj"], .00437 * 3 * factor)
-        rows = result.items[0].metadata["recording"]["exchange_metadata"]
-        self.assertIn("SI1-3_ParameterAndInventories.xlsx", rows["diesel_burned_mj"]["source_reference"])
+        rows = {r["flow_key"]: r for r in result.records["C"]["exchanges"]}
+        for key, native in dict(electricity_kwh=45, diesel_burned_mj=2, hydraulic_digger_m3=3,
+                                sorting_facility_unit=4).items():
+            row = rows[key]
+            self.assertEqual(row["native_quantity"], native)
+            self.assertEqual(row["native_basis"], "per kg processed input")
+            self.assertEqual(row["generation_layer"], "L2")
+            self.assertIn(ACTIVITY_CODE, row["source_reference"])
+            self.assertAlmostEqual(row["normalization_factor_to_process_product"], 1/.8)
+            self.assertAlmostEqual(totals[key], native * feed)
+            self.assertAlmostEqual(result.summary["allocated_totals"][key], native * feed * factor)
+
+    def test_sorting_is_optional_and_never_uses_an_offline_default(self):
+        with patch.object(bg, "PROJECT", None), patch.object(bg, "connection", wraps=bg.connection) as opened:
+            schema = calculation_schema()
+            self.assertNotIn("Sorting", schema["input_libraries"]["fixed_inventory"])
+            params = schema["processes"]["Sorting"]["parameters"]
+            self.assertEqual(params["inventory_basis"]["choices"], ("processed_input",))
+            for name in ("Screening", "Sieving"):
+                self.assertTrue(route(name, input_mass_kg=10, output_mass_kg=8).ok)
+            opened.assert_not_called()
+            missing = route("Sorting", input_mass_kg=10, output_mass_kg=8)
+            self.assertFalse(missing.ok)
+            self.assertIn("Sorting", missing.errors[0])
+            self.assertEqual(missing.records["C"]["exchanges"], [])
+
+    def test_previous_sorting_inputs_require_confirmation(self):
+        with patch.object(bg, "connection") as opened:
+            for legacy in (dict(inventory_basis="target_output"), dict(inventory_id="cycle2-sorting-v1")):
+                result = route("Sorting", input_mass_kg=10, output_mass_kg=8, **legacy)
+                self.assertFalse(result.ok)
+                self.assertIn("confirm", result.errors[0])
+            opened.assert_not_called()
 
     def test_grinding_default_per_product_not_scaled_again_by_feed_yield(self):
         schema = calculation_schema()["processes"]["Grinding"]["parameters"]

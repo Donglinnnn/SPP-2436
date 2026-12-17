@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 from src.contracts import parameter_value_text
+from src.boundary import validate_material_boundary
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,13 @@ class MaterialInput:
     location: str | None = None
     feedstock_burden_rule: str | None = None
     note: str | None = None
+    material_form: str = ""
+    particle_size: str = ""
+    moisture_condition: str = ""
+    entry_state: str = ""
+    characterizations: list[dict[str, str]] = field(default_factory=list)
+    pre_entry_processing: str = ""
+    boundary_source: str = ""
 
 
 @dataclass(frozen=True)
@@ -39,14 +47,16 @@ class CalculationRequest:
     product_type: str = "SCM"
     pathway_name: str | None = None
     reference_product: str = "SCM product"
-    system_boundary: str = "A1-A3"
+    system_boundary: str = ""
     material: MaterialInput | None = None
     processes: list[ProcessInput] = field(default_factory=list)
     flow_chart: list[str] = field(default_factory=list)
+    lca_settings: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> "CalculationRequest":
         material_payload = payload.get("material") or {}
+        boundary_fields = validate_material_boundary(material_payload)
         material = (
             MaterialInput(
                 material_type=material_payload.get("material_type", ""),
@@ -54,6 +64,7 @@ class CalculationRequest:
                 location=material_payload.get("location"),
                 feedstock_burden_rule=material_payload.get("feedstock_burden_rule"),
                 note=material_payload.get("note"),
+                **boundary_fields,
             )
             if material_payload is not None
             else None
@@ -85,10 +96,11 @@ class CalculationRequest:
             product_type=payload.get("product_type", "SCM"),
             pathway_name=payload.get("pathway_name"),
             reference_product=payload.get("reference_product", "SCM product"),
-            system_boundary=payload.get("system_boundary", "A1-A3"),
+            system_boundary=payload.get("system_boundary", ""),
             material=material,
             processes=processes,
             flow_chart=payload.get("flow_chart", []),
+            lca_settings=payload.get("lca_settings", {}),
         )
 
 

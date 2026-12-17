@@ -1,0 +1,75 @@
+/* The editor stays outside the recipe form so a draft cannot be submitted
+   accidentally as part of a calculation or saved snapshot. */
+#performanceCard h2 {margin:0}
+#performanceCard details {margin-top:16px;padding:8px 0 0;border-color:#cfdbbf}
+#testCategory,.test-fields :is(input,textarea,select) {margin:0;font-weight:400}
+#testStatus:not(:empty) {margin-top:10px}
+#performanceRows {display:grid;gap:8px}
+.test-record {
+  display:grid;gap:4px;padding:12px 14px;
+  background:white;border:1px solid #d5dfc6;border-radius:6px;
+  font-size:.82rem;overflow-wrap:anywhere;
+}
+.test-record:first-child {margin-top:14px}
+.test-record strong {font-weight:550}
+.test-measure,.test-controls,.test-actions,.saved-actions {
+  display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;
+}
+.test-measure {justify-content:space-between;font-size:1rem;font-variant-numeric:tabular-nums}
+.test-controls {margin-top:4px;border-top:1px solid #edf0e7;padding-top:6px}
+.test-controls small {margin-right:auto}
+.test-controls .matched {color:var(--green)}
+.test-controls .unmatched {color:#855020}
+.test-controls .text-button {font-size:.76rem;min-height:28px;text-decoration:underline;text-underline-offset:2px}
+.test-controls [data-remove-test] {color:var(--muted)}
+#savedRecipes .card-heading,.saved-recipe {flex-wrap:wrap}
+.saved-recipe {overflow-wrap:anywhere}
+.saved-actions {gap:8px}
+#performanceDialog {width:min(610px,calc(100vw - 24px));max-height:92dvh;overscroll-behavior:contain}
+#performanceDialog .dialog-heading {gap:8px;flex-wrap:wrap;margin-bottom:16px}
+#performanceDialog .eyebrow {color:var(--green);font-weight:600;letter-spacing:.03em}
+#performanceDialog h2 {margin:2px 0;font-size:1.4rem}
+#performanceDialog .test-fields {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.test-numbers {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;
+  background:#f3f7eb;border:1px solid #d6e2c3;padding:14px;border-radius:6px;
+}
+.test-numbers label {align-content:end}
+#testUnit:read-only {background:#f9fbf5;color:#516043}
+#performanceDialog .recipe-check {margin:15px 0 4px;align-items:start}
+#performanceDialog small {margin-left:28px}
+#testError {margin:12px 0 0}
+.test-actions {justify-content:flex-end;margin-top:18px}
+#performanceResults h2 {margin:0 0 15px;font-size:1.15rem;font-weight:600}
+#performanceResults>small {margin-top:12px}
+.test-result-header,.test-result {
+  display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) repeat(2,minmax(0,1fr));
+  gap:4px 14px;padding:13px;font-size:.86rem;
+  overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+.test-result-header {background:#f1f5e8;color:#3f4a3c;font-size:.78rem;font-weight:600}
+.test-result-header :nth-child(n+3),.test-result>div:nth-child(n+3) {text-align:right}
+.test-result {border-bottom:1px solid var(--line)}
+.test-result strong {font-weight:550}
+.test-result details {padding:0;border:0}
+.test-result dl {display:grid;grid-template-columns:1fr 3fr;gap:10px;margin:6px 0;padding:14px;background:#f8faf5}
+.test-result dt {color:#516043;font-weight:500}
+.test-result dd {white-space:pre-wrap;margin:0}
+@media(max-width:650px){
+  #performanceDialog .test-fields {grid-template-columns:minmax(0,1fr)}
+  .test-numbers {grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+  .test-result-header {display:none}
+  .test-result {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:15px 0}
+  .test-result>div:nth-child(2) {text-align:right}
+  .test-result>div:nth-child(3) {text-align:left}
+  .test-result>div:nth-child(3)::before,.test-result>div:nth-child(4)::before {
+    display:block;color:var(--muted);font-size:.75rem;
+  }
+  .test-result>div:nth-child(3)::before {content:"Result"}
+  .test-result>div:nth-child(4)::before {content:"GWP / strength"}
+  .test-result dl {grid-template-columns:1fr;gap:4px}
+  .test-result dd {margin-bottom:6px}
+}
+@media(pointer:coarse){
+  .test-controls .text-button {min-height:44px}
+}

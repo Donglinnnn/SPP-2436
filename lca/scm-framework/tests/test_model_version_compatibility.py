@@ -27,7 +27,11 @@ def project_database():
             pathway_name TEXT, reference_product TEXT, system_boundary TEXT,
             location TEXT, flow_chart_json TEXT, lca_settings_json TEXT, created_at TEXT);
         CREATE TABLE materials (id INTEGER PRIMARY KEY, pathway_id INTEGER,
-            material_type TEXT, material_name TEXT, feedstock_burden_rule TEXT, note TEXT);
+            material_type TEXT, material_name TEXT, feedstock_burden_rule TEXT, note TEXT,
+            entry_state TEXT NOT NULL DEFAULT '', pre_entry_processing TEXT NOT NULL DEFAULT '',
+            boundary_source TEXT NOT NULL DEFAULT '', material_form TEXT NOT NULL DEFAULT '',
+            particle_size TEXT NOT NULL DEFAULT '', moisture_condition TEXT NOT NULL DEFAULT '',
+            characterizations_json TEXT NOT NULL DEFAULT '[]');
         CREATE TABLE process_instances (id INTEGER PRIMARY KEY, pathway_id INTEGER,
             process_name TEXT, process_order INTEGER, is_active INTEGER);
         CREATE TABLE parameter_values (id INTEGER PRIMARY KEY, process_instance_id INTEGER,

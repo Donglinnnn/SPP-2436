@@ -1,0 +1,221 @@
+{
+  "code": "C5CDW",
+  "study": "Cunha et al. (2026)",
+  "figure": "5e",
+  "source": "Cunha et al. (2026)",
+  "notes": "Table 4 masses in kg/m³, used directly. C5CDW replaces 5% of the cement by volume. At 28 d the capillary absorption coefficient was about 28% higher in C5CDW than in C0CDW (LNEC E 393, SI Table S2.3). Only the relative change is available.",
+  "role": "alternative",
+  "reference_code": "C0CDW",
+  "scm_case": "CDW-MA",
+  "recipe_id": "349e9370-ab31-45b8-8c22-6015e90916a0",
+  "recipe_input": {
+    "air_percent": 0,
+    "amounts": {
+      "aggregate": 1035,
+      "cement": 380,
+      "sand": 393,
+      "scm": 15,
+      "water": 210
+    },
+    "basis": "per_m3",
+    "cement_code": "ea3191cedb8935ec50f021eb7680c890",
+    "densities": {
+      "aggregate": 2197,
+      "cement": 3171,
+      "sand": 2563,
+      "scm": 2378,
+      "water": 1000
+    },
+    "include_preparation": true,
+    "name": "Paper · C5CDW · CDW-MA concrete",
+    "performance_tests": [
+      {
+        "curing": "Demoulded after 24 h, water-cured at 20 °C",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "compressive_strength",
+        "property_name": "",
+        "source": "Cunha et al. (2026)",
+        "specimen": "Halves of 40 × 40 × 160 mm prisms after flexure",
+        "test_age_days": 28,
+        "test_method_conditions": "EN 12390-3, 3.5 kN/s",
+        "unit": "MPa",
+        "value": 34.4
+      },
+      {
+        "curing": "28 d water curing, 14 d ambient conditioning",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "accelerated_carbonation_coefficient",
+        "property_name": "",
+        "source": "Cunha et al. (2026)",
+        "specimen": "100 × 100 × 400 mm prisms",
+        "test_age_days": null,
+        "test_method_conditions": "CEN 12390-12, 5 ± 1% CO₂, 23 ± 3 °C, 60 ± 5% RH, 7–56 d exposure (7, 14, 28, 56 d)",
+        "unit": "mm/√year",
+        "value": 29.8
+      },
+      {
+        "curing": "Water curing at 20 °C, 28 d",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "chloride_migration_coefficient",
+        "property_name": "",
+        "source": "Cunha et al. (2026)",
+        "specimen": "Ø100 × 50 mm discs",
+        "test_age_days": 28,
+        "test_method_conditions": "LNEC E 463, ~20 °C, 10 V",
+        "unit": "10⁻¹² m²/s",
+        "value": 32.2
+      },
+      {
+        "curing": "Demoulded after 24 h, water-cured at 20 °C",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "water_absorption_immersion",
+        "property_name": "",
+        "source": "Cunha et al. (2026)",
+        "specimen": "50 mm cubes",
+        "test_age_days": 28,
+        "test_method_conditions": "LNEC E 394, dried at 60 °C to constant mass",
+        "unit": "%",
+        "value": 14.8
+      }
+    ],
+    "preparation_mode": "mixing",
+    "scm_item_id": "6c91b319-d5cf-4e2f-a2dc-3f3a64c2505f",
+    "scm_transport": {
+      "enabled": false
+    },
+    "specimen_class": "concrete"
+  },
+  "method": [
+    "ecoinvent-3.12",
+    "EF v3.1 no LT",
+    "climate change no LT",
+    "global warming potential (GWP100) no LT"
+  ],
+  "background": "ecoinvent 3.12 cut-off",
+  "result": {
+    "basis": "per_m3",
+    "batch_volume_m3": 1,
+    "water_binder_ratio": 0.5316455696202531,
+    "binder_kg_m3": 395.0,
+    "fresh_density_kg_m3": 2033.0,
+    "performance": {
+      "age_days": 28.0,
+      "note": "Within-specimen-class screening only; not proof of performance equivalence.",
+      "strength_mpa": 34.4,
+      "tests": [
+        {
+          "curing": "Demoulded after 24 h, water-cured at 20 °C",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "compressive_strength",
+          "property_name": "",
+          "source": "Cunha et al. (2026)",
+          "specimen": "Halves of 40 × 40 × 160 mm prisms after flexure",
+          "test_age_days": 28.0,
+          "test_method_conditions": "EN 12390-3, 3.5 kN/s",
+          "unit": "MPa",
+          "value": 34.4
+        },
+        {
+          "curing": "28 d water curing, 14 d ambient conditioning",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "accelerated_carbonation_coefficient",
+          "property_name": "",
+          "source": "Cunha et al. (2026)",
+          "specimen": "100 × 100 × 400 mm prisms",
+          "test_age_days": null,
+          "test_method_conditions": "CEN 12390-12, 5 ± 1% CO₂, 23 ± 3 °C, 60 ± 5% RH, 7–56 d exposure (7, 14, 28, 56 d)",
+          "unit": "mm/√year",
+          "value": 29.8
+        },
+        {
+          "curing": "Water curing at 20 °C, 28 d",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "chloride_migration_coefficient",
+          "property_name": "",
+          "source": "Cunha et al. (2026)",
+          "specimen": "Ø100 × 50 mm discs",
+          "test_age_days": 28.0,
+          "test_method_conditions": "LNEC E 463, ~20 °C, 10 V",
+          "unit": "10⁻¹² m²/s",
+          "value": 32.2
+        },
+        {
+          "curing": "Demoulded after 24 h, water-cured at 20 °C",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "water_absorption_immersion",
+          "property_name": "",
+          "source": "Cunha et al. (2026)",
+          "specimen": "50 mm cubes",
+          "test_age_days": 28.0,
+          "test_method_conditions": "LNEC E 394, dried at 60 °C to constant mass",
+          "unit": "%",
+          "value": 14.8
+        }
+      ]
+    },
+    "ingredients": [
+      {
+        "ingredient": "cement",
+        "mass_kg_m3": 380.0
+      },
+      {
+        "ingredient": "scm",
+        "mass_kg_m3": 15.0
+      },
+      {
+        "ingredient": "sand",
+        "mass_kg_m3": 393.0
+      },
+      {
+        "ingredient": "aggregate",
+        "mass_kg_m3": 1035.0
+      },
+      {
+        "ingredient": "water",
+        "mass_kg_m3": 210.0
+      }
+    ],
+    "ok": true,
+    "background_fingerprint": "0f9b12282a8eec07e2f080e2fd1ffcafff6136cc1096ee999d667443edb0f413",
+    "energy_scenario_version": "paired-energy-2026-10-v2",
+    "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+    "specimen_class": "concrete",
+    "scm_replacement_fraction": 0.0379746835443038,
+    "scm_transport": {
+      "gwp_kg_co2e_batch": 0,
+      "gwp_kg_co2e_m3": 0,
+      "included": false
+    },
+    "volume_note": "User-declared kg per 1 m³; not silently renormalized.",
+    "warnings": [
+      "SCM delivery is excluded from this recipe. Any inbound transport recorded in the saved SCM remains in the SCM ingredient.",
+      "Delivery of other ingredients, unlisted admixtures, curing/use-stage and end-of-life burdens are excluded.",
+      "Default densities are conversion assumptions. Replace them with measured values where available."
+    ],
+    "preparation": {
+      "included": true,
+      "mode": "mixing"
+    }
+  },
+  "figure_5": {
+    "gwp_kg_co2e_m3": 311.31265164705627,
+    "strength_28d_mpa": 34.4,
+    "index_kg_co2e_m3_mpa": 9.049786385088845
+  },
+  "study_doi": "10.3390/su182312161",
+  "reported_relative_only": {
+    "property": "Capillary absorption coefficient",
+    "age_days": 28,
+    "method": "LNEC E 393",
+    "approximate_change_percent": 28.0,
+    "source": "Cunha et al. (2026)"
+  }
+}

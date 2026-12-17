@@ -37,3 +37,18 @@
 .flow-controls{display:inline-flex;gap:3px;margin-left:7px}.flow-controls button{border:1px solid #bccab2;background:#fff;color:#425c31;border-radius:3px;font-size:12px;padding:1px 5px}.flow-controls button:disabled{opacity:.3;cursor:default}
 .parameter-value-row.no-unit{grid-template-columns:minmax(0,1fr)}
 .grinding-custom{padding:8px 0 2px}.grinding-custom h3{font-size:11px;font-weight:600;color:#4d6043;margin:8px 0 0}
+.boundary-help{display:block;color:#626c5f;font-size:12px;line-height:1.55;margin:9px 0 0;font-weight:400}
+.boundary-record{margin-top:16px;min-width:0;overflow-wrap:anywhere}.boundary-record.card{padding:20px}.boundary-record h3{margin:0 0 12px;font-size:14px;color:var(--ink)}
+.boundary-descriptions{margin:0}.boundary-descriptions>div{padding:10px 0;border-bottom:1px solid var(--line)}.boundary-descriptions dt{font-size:12px;font-weight:600}.boundary-descriptions dd{margin:5px 0 0;font-size:13px;white-space:pre-wrap;line-height:1.6}
+.boundary-scope{padding-left:20px;margin:12px 0;font-size:12px;line-height:1.65}.boundary-scope li+li{margin-top:5px}.material-fields [aria-invalid="true"]{border-color:#a33e36;outline-color:#a33e36}.project-flow .endpoint{max-width:38ch;white-space:normal;flex-shrink:0;overflow-wrap:anywhere}
+.entry-material-fields{min-width:0;margin:24px 0 0;padding:16px 0 0;border:0;border-top:1px solid var(--line)}
+.entry-material-fields legend{padding:0 12px 0 0;font-size:12px;font-weight:600;color:#4d6043}.entry-material-fields .material-fields{margin-top:0}
+.required-note{font-size:9px;color:#778476;font-weight:400;margin-left:5px}
+.entry-characterizations{margin-top:18px}.characterization-heading,.characterization-row-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.characterization-heading h3{margin:0;font-size:11px;font-weight:500;color:#64735e}.characterization-heading .button{padding:7px 10px;font-size:10px}
+.characterization-record{border:1px solid var(--line);border-radius:8px;background:#fafbf8;padding:13px;margin-top:12px}
+.characterization-row-heading{font-size:10px;color:#778476;margin-bottom:10px}.characterization-row-heading .text-button{font-size:10px;padding:3px 0}
+.characterization-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.characterization-fields [aria-invalid="true"]{border-color:#a33e36;outline-color:#a33e36}
+.boundary-legacy summary{cursor:pointer;font-size:10px;color:#778476}
+.boundary-legacy{margin-top:15px}.boundary-characterizations h4{margin:16px 0 0;font-size:12px}.characterization-reference{display:block;color:#778476;font-size:11px;margin-top:6px}
+@media(max-width:500px){.characterization-fields{grid-template-columns:1fr}.entry-material-fields{margin-top:21px}.characterization-heading .button{padding:7px 9px}}

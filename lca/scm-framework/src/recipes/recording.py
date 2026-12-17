@@ -5,9 +5,15 @@ calculation. This module neither accesses a background database nor evaluates
 LCIA factors. Public exports contain provider identities, not background scores.
 """
 from copy import deepcopy
+from math import fsum
 
+from src.boundary import finalize_boundary_record
 from src.calculation.units import KWH_TO_MJ
 from .electricity_scenarios import DELIVERY_CODES, SCENARIOS
+from .carbon_accounting import (
+    CARBON_ACCOUNTING_VERSION, SOURCE_CREDIT_FLOW,
+    accounting_note, normalize_carbon_accounting, physical_co2_record, uses_source_credit,
+)
 
 
 PROVIDER_FIELDS = (
@@ -23,7 +29,7 @@ def provider_identity(provider):
 
 def _electricity_components(provider):
     scenario = provider.get('scenario')
-    if scenario != 'E1' or provider.get('code') != 'paper-E1':
+    if scenario not in ('E1', 'E2') or provider.get('code') != f'paper-{scenario}':
         return []
     definition = SCENARIOS[scenario]
     # The characterization code verifies these identities before using the
@@ -38,7 +44,8 @@ def _electricity_components(provider):
 
 
 def finalize_lcia_recording(records, *, settings, processes, transport,
-                            source_components, electricity_source, heat_source, method):
+                            source_components, electricity_source, heat_source, method,
+                            co2_makeup_kg=None):
     """Resolve C from a successful SCM LCIA run without changing A or B.
 
 ``processes``, ``transport`` and ``source_components`` are the actual records
@@ -50,8 +57,26 @@ record remains valid when attached beneath ``C.lcia_resolution``.
 """
     recorded = deepcopy(records)
     stage = recorded['C']
+    policy = normalize_carbon_accounting(settings)
+    stage['carbon_accounting'] = policy
+    stage['carbon_accounting_version'] = CARBON_ACCOUNTING_VERSION
+    stage['carbon_accounting_status'] = 'calculated'
+    stage['carbon_accounting_note'] = accounting_note(policy, settings.get('co2_source'))
+    stage['carbon_accounting_terms'] = []
+    if co2_makeup_kg is None:
+        co2_makeup_kg = fsum(row['amount'] for process in processes
+                            for row in process['contributions']
+                            if row['flow'] == 'co2_makeup_kg')
+    boundary_record = finalize_boundary_record(
+        recorded['boundary_record'], transport=transport,
+        co2_source=settings.get('co2_source'),
+        co2_source_inventory=source_components, co2_makeup_kg=co2_makeup_kg)
+    recorded['boundary_record'] = boundary_record
+    recorded['route']['boundary_record'] = deepcopy(boundary_record)
+    stage['boundary_record'] = deepcopy(boundary_record)
     fu = recorded['route']['functional_unit_kg']
     stage['functional_unit_kg'] = fu
+    stage.update(physical_co2_record(recorded['B'].get('physical_totals', {}), fu))
     stage['basis'] = 'per_kg_dry_SCM' if fu == 1 else 'requested_final_dry_product'
     stage['scenario_settings'] = {
         key: deepcopy(value) for key, value in settings.items()
@@ -86,6 +111,24 @@ record remains valid when attached beneath ``C.lcia_resolution``.
         for row in process['contributions']:
             flow = row['flow']
             exchange_id = f"op-{process['process_order']}:{flow}"
+            if flow == SOURCE_CREDIT_FLOW:
+                # This is a counterfactual accounting term, never a physical
+                # exchange or a resolved background elementary flow.
+                if row['amount']:
+                    source_exchange = f"op-{process['process_order']}:co2_makeup_kg"
+                    if not uses_source_credit(policy) or source_exchange not in exchange_ids:
+                        raise ValueError('Source credit requires an explicit source-credit policy and an external-makeup exchange')
+                    stage['carbon_accounting_terms'].append(dict(
+                        term_id=exchange_id, kind='source_avoided_emission',
+                        source_exchange_id=source_exchange, quantity=row['amount'] * fu,
+                        unit='kg', sign=-1,
+                        quantity_basis='allocated_requested_final_dry_product',
+                        origin='explicit_source_counterfactual',
+                        co2_source=source_key,
+                        carbon_accounting=deepcopy(policy),
+                        carbon_accounting_version=CARBON_ACCOUNTING_VERSION,
+                        credit_owner=policy['credit_owner'], counterfactual=policy['counterfactual']))
+                continue
             # The LCIA function emits zero CO2 bookkeeping terms even for
             # operations that do not generate them. Do not invent A/B exchanges.
             if exchange_id not in exchange_ids:
@@ -98,9 +141,9 @@ record remains valid when attached beneath ``C.lcia_resolution``.
                 link.update(
                     status='explicit_CO2_balance_convention', provider=None,
                     role='direct_emission' if flow == 'co2_emitted_kg' else 'retained_CO2',
-                    convention=('Released CO2 contributes positively to the paper balance.'
+                    convention=('Released CO2 contributes positively; thermal feedstock CO2 earns no source credit.'
                                 if flow == 'co2_emitted_kg' else
-                                'Retained CO2 contributes negatively to the paper balance.'),
+                                'Retained CO2 contributes negatively under the preserved legacy convention.'),
                     note='No background elementary-flow identity is resolved for this term.')
             elif flow == 'co2_makeup_kg':
                 link.update(
@@ -110,7 +153,7 @@ record remains valid when attached beneath ``C.lcia_resolution``.
                     source_inventory_scope='same_resolution', source=source_key)
             else:
                 provider = row['provider']
-                derived = provider.get('code') == 'paper-E1'
+                derived = provider.get('code') in ('paper-E1', 'paper-E2')
                 link.update(status='resolved_derived_supply' if derived else 'resolved_database_activity',
                             provider=provider_identity(provider))
                 if derived:
@@ -149,5 +192,7 @@ record remains valid when attached beneath ``C.lcia_resolution``.
     stage['resolution_note'] = (
         'Links record the suppliers, authored CO2-supply inventories and balance '
         'conventions used by this run. Physical-only flows and aliases remain '
-        'uncharacterized. No background unit scores or LCIA factors are exported.')
+        'uncharacterized. Source-counterfactual credit, when selected, appears only '
+        'in carbon_accounting_terms and is not a physical exchange. No background '
+        'unit scores or LCIA factors are exported.')
     return recorded

@@ -15,7 +15,15 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open the local URL printed in the terminal. Foreground SCM calculations run without Brightway; LCA and mix-impact calculations require your own licensed, locally configured ecoinvent/Brightway database. Project history stays on your computer in the Git-ignored `data/` directory. Never commit `local_config.toml`, the project database, or licensed inventory.
+Open the local URL printed in the terminal. Foreground SCM calculations run without Brightway unless the route includes **Sorting**, which reads four inputs per kg of feed from a local `ecoinvent-3.12-cutoff` database. Screening and sieving are separate operations. LCA and mix-impact calculations require your own licensed, locally configured ecoinvent/Brightway database. Project history stays on your computer in the Git-ignored `data/` directory. Never commit `local_config.toml`, the project database, or licensed inventory.
+
+## Example studies
+
+The framework includes eight SCM processing configurations and 13 mixtures from five published studies. On first launch with a new, empty library, the examples appear in **Saved projects** and **Saved mixes**.
+
+All eight foreground inventories can be recalculated without ecoinvent. The reported mixture GWP results and performance data can be viewed in **Saved mixes** and compared using **Compare mixes**.
+
+[Web examples](examples/web_examples/README.md) · [Paper reproduction](examples/paper_cases/README.md)
 
 ## Connect your own ecoinvent / Brightway installation
 

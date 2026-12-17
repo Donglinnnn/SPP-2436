@@ -6,6 +6,7 @@ from src.services.calculation_service import calculate_project
 from src.calculation.parameters import calculation_schema
 from src.calculation.recording import export_record_csv, export_record_json
 from src.recipes.model_contract import require_current_processes, require_current_settings
+from src.boundary import build_boundary_record
 
 
 def unsupported_model_error(payload):
@@ -20,6 +21,14 @@ def unsupported_model_error(payload):
 
 
 def register_calculation_routes(blueprint: Blueprint) -> None:
+    @blueprint.post("/boundary-preview")
+    def boundary_preview_endpoint():
+        try:
+            record = build_boundary_record(request.get_json(silent=True))
+        except (ValueError, TypeError, OverflowError) as exc:
+            return jsonify(ok=False, errors=[str(exc)]), 400
+        return jsonify(ok=True, boundary_record=record)
+
     @blueprint.get("/calculation-schema")
     def calculation_schema_endpoint():
         return jsonify(calculation_schema())

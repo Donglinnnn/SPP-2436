@@ -1,0 +1,8 @@
+{
+  "model": "Paper carbonation inventory equations",
+  "source_archive": "outputs/co2_baseline_adopted_20260922/source_snapshot/Carbonation.py",
+  "files": {
+    "paper_model/Carbonation.py": "8dc36c442301aa7734c5083916378e698a891a11b8aac2c46ee78f63ff68f260"
+  },
+  "basis": "1 kg dry carbonatable feed; convert exchanges to 1 kg dry product using the calculated product mass."
+}

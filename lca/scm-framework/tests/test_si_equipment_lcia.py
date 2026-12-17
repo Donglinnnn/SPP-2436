@@ -9,6 +9,9 @@ import copy
 import unittest
 from unittest.mock import patch
 
+from boundary_helpers import boundary_material, synthetic_co2_freight
+from sorting_helpers import synthetic_sorting
+
 from src.calculation.process_settings.carbonation import INPUT_DEFAULTS_VERSION
 from src.recipes import calculation as calc
 from src.recipes.electricity_scenarios import ENERGY_SCENARIO_VERSION
@@ -21,7 +24,7 @@ def process(name, order, **values):
 
 
 def route(processes, functional_unit_kg):
-    return dict(functional_unit_kg=functional_unit_kg, processes=processes,
+    return dict(material=boundary_material(), functional_unit_kg=functional_unit_kg, processes=processes,
                 lca_settings=dict(energy_scenario_version=ENERGY_SCENARIO_VERSION,
                                   input_defaults_version=INPUT_DEFAULTS_VERSION,
                                   electricity_scenario="E0", co2_source="C1"))
@@ -40,6 +43,7 @@ def background(factors):
                  carbonation_factory="unit")
     providers = {key: provider(key, unit) for key, unit in units.items()}
     with ExitStack() as stack:
+        stack.enter_context(synthetic_co2_freight())
         stack.enter_context(patch.object(calc.bg, "catalogue", return_value=dict(providers=providers)))
         stack.enter_context(patch.object(calc.bg, "sensitivity_energy", return_value=(
             providers["electricity"], None, providers["heat"], None)))
@@ -58,25 +62,25 @@ class SiEquipmentLciaTests(unittest.TestCase):
         self.assertGreater(expected, 0)
         self.assertAlmostEqual(actual / expected, 1, places=12)
 
-    def test_sorting_and_grinding_follow_product_basis_and_downstream_allocation(self):
+    def test_sorting_feed_and_grinding_product_follow_downstream_allocation(self):
         payload = route([
             process("Sorting", 1, input_mass_kg=1, output_mass_kg=.5),
             process("Grinding", 2, F80_um=1000, P80_um=200, Wi_value=10,
                     yield_fraction=.8, coproduct_fraction=1, allocation_method="mass"),
         ], functional_unit_kg=4)
         before = copy.deepcopy(payload)
-        with background(dict(diesel=10, digger=20, machine=30)):
+        with synthetic_sorting(), background(dict(diesel=10, digger=20, machine=30, sorting=40)):
             actual = calc.calculate_scm_lca(payload)
         self.assertEqual(payload, before)
         self.assertTrue(actual["ok"], actual.get("errors"))
         summary = actual["summary"]
         # Four kg grinding product requires five kg sorting product and ten kg
         # original feed. Grinding equipment is per product, so not multiplied
-        # by grinding's 1/0.8 input requirement. Sorting's default is also per
-        # target product, so its own 1/0.5 yield must not rescale the SI values.
+        # by grinding's 1/0.8 input requirement. Sorting uses the ten kg of feed.
         self.assert_quantity(summary["initial_feed_required_kg"], 10)
-        physical = dict(diesel_burned_mj=.00437 * 5,
-                        hydraulic_digger_m3=.000353 * 5,
+        physical = dict(diesel_burned_mj=2 * 10,
+                        hydraulic_digger_m3=3 * 10,
+                        sorting_facility_unit=4 * 10,
                         grinding_machine_kg=4.41e-7 * 4)
         for flow, expected in physical.items():
             with self.subTest(flow=flow):
@@ -85,12 +89,13 @@ class SiEquipmentLciaTests(unittest.TestCase):
         rows = {row["flow"]: row for row in actual["lca"]["contributions"]}
         for flow, supplier, factor in (("diesel_burned_mj", "diesel", 10),
                                        ("hydraulic_digger_m3", "digger", 20),
+                                       ("sorting_facility_unit", "sorting", 40),
                                        ("grinding_machine_kg", "machine", 30)):
             with self.subTest(supplier=supplier):
                 self.assertEqual(rows[flow]["provider"]["code"], supplier)
                 self.assert_quantity(rows[flow]["amount"], physical[flow] * .8 / 4)
                 self.assert_quantity(rows[flow]["gwp"], physical[flow] * .8 / 4 * factor)
-        expected_total = (.00437 * 5 * 10 + .000353 * 5 * 20 + 4.41e-7 * 4 * 30) * .8
+        expected_total = ((2 * 10 + 3 * 20 + 4 * 40) * 10 + 4.41e-7 * 4 * 30) * .8
         self.assert_quantity(actual["lca"]["gwp_kg_co2e"], expected_total)
 
     def test_factory_units_are_scaled_once_and_link_to_distinct_suppliers(self):

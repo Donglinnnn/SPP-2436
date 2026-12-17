@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare mixes · Net-Zero Concrete · SPP 2436</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='nzc-brand.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='compare.css') }}">
+  <script defer src="{{ url_for('static', filename='compare.js') }}"></script>
+</head>
+<body class="nzc-workspace compare-workspace">
+  <a class="skip-link" href="#main">Skip to comparison</a>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Net-Zero Concrete home"><img class="brand-logo" src="{{ url_for('static', filename='brand/NZC_RGB-23.jpg') }}" alt="Net-Zero Concrete · SPP 2436"></a>
+    <nav class="main-nav" aria-label="Workspace">
+      <a class="nav-item" data-short="SCM" href="/">1 · Build SCM material</a>
+      <a class="nav-item" data-short="Mix" href="/recipes">2 · Build a mix</a>
+      <a class="nav-item" data-short="Saved" href="/recipes#savedRecipes">Saved mixes</a>
+      <a class="nav-item active" data-short="Pair" href="/compare" aria-current="page">3 · Compare mixes</a>
+    </nav>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar"><a class="header-brand" href="/"><img src="{{ url_for('static', filename='brand/NZC_RGB-25.jpg') }}" alt="Net-Zero Concrete · SPP 2436"></a></header>
+    <main id="main">
+      <div class="page-heading">
+        <h1>Compare mixes<span class="title-dot">.</span></h1>
+        <button type="button" class="button" id="reloadMixes" aria-label="Refresh saved mixes">Refresh</button>
+      </div>
+      {% set workflow_stage = 'compare' %}{% include 'scm-mix-flow.html' %}
+      <section class="card choose-pair" aria-label="Saved mixes">
+        <form id="pairForm">
+          <div class="selectors">
+            <label>Reference mix
+              <select id="referenceMix" required disabled></select><small id="referenceSummary"></small>
+            </label>
+            <button type="button" class="button" id="swapMixes" disabled aria-label="Swap reference and alternative" title="Swap mixes">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>
+            </button>
+            <label>Alternative mix
+              <select id="alternativeMix" required disabled></select><small id="alternativeSummary"></small>
+            </label>
+          </div>
+          <div class="pair-actions">
+            <p id="pairStatus" role="status" aria-live="polite">Loading saved mixes…</p>
+            <a class="button primary" href="/recipes" id="buildMix" hidden>Build a mix →</a>
+            <button type="submit" class="button primary" id="compareMixes" disabled>Compare mixes →</button>
+          </div>
+        </form>
+      </section>
+      <div id="pairError" role="alert" class="notification error" hidden></div>
+      <section id="pairResults" aria-label="Comparison results" hidden>
+        <section id="comparisonWarnings" hidden>
+          <h2>Check comparability</h2>
+          <ul></ul>
+        </section>
+        <section class="card" id="performanceComparison">
+          <div class="pair-heading">
+            <h2>GWP and performance</h2>
+            <button type="button" id="exportPair" class="button">Export JSON</button>
+          </div>
+          <div class="pair-table" role="region" aria-label="Comparison results by indicator" tabindex="0">
+            <table aria-label="GWP and performance">
+              <thead><tr>
+                <th scope="col">Indicator</th>
+                <th scope="col"><small>Reference</small><span id="referenceName"></span></th>
+                <th scope="col"><small>Alternative</small><span id="alternativeName"></span></th>
+                <th scope="col">Change</th>
+                <th scope="col" class="scale-head">Relative value <small>Reference = 100</small></th>
+              </tr></thead>
+              <tbody id="comparisonRows"></tbody>
+            </table>
+          </div>
+          <p class="comparison-note" id="reportedNote" hidden></p>
+          <div class="pair-legend" id="pairLegend">
+            <span class="favourable">Favourable</span>
+            <span class="adverse">Unfavourable</span>
+          </div>
+          <p class="comparison-note" id="pairNote" hidden></p>
+        </section>
+        <details class="card" id="mixDetails">
+          <summary>Mix proportions and scope</summary>
+          <div id="mixContexts"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

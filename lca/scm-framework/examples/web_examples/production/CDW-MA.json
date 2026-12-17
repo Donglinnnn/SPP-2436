@@ -1,0 +1,512 @@
+{
+  "code": "CDW-MA",
+  "title": "Mixed construction and demolition waste powder: mechanical activation",
+  "source": "Cunha et al. (2026), doi:10.3390/su182312161. SI Tables S2.1–S2.2.",
+  "notes": "The 4 mm screen cut sets the grinding feed size. One grinding calculation represents both mills. Ground powder density from Section 3.2.",
+  "project_id": 21,
+  "scm_item_id": "6c91b319-d5cf-4e2f-a2dc-3f3a64c2505f",
+  "density_kg_m3": 2378.0,
+  "project_input": {
+    "product_type": "SCM",
+    "pathway_name": "Paper · CDW-MA · Screening and grinding",
+    "reference_product": "Ground mixed CDW powder",
+    "functional_unit_kg": 1.0,
+    "location": "DE",
+    "material": {
+      "material_name": "Mixed CDW recycled aggregate",
+      "material_type": "Waste",
+      "material_form": "granules",
+      "particle_size": "0–10 mm",
+      "moisture_condition": "",
+      "entry_state": "Supplier-processed aggregate from Portugal.",
+      "pre_entry_processing": "The supplier sorts and reduces the aggregate before entry. One grinding calculation represents the two mills.",
+      "boundary_source": "Cunha et al. (2026), Sections 3.1.2 and 3.2. Figures 8 and 11 describe the aggregate and its processing. Figure 12 gives the final powder size distribution. System boundary as defined in SI Table S2.1.",
+      "feedstock_burden_rule": "excluded waste burden",
+      "note": "Cunha et al. (2026). The 4 mm screen cut sets the grinding feed size. One grinding calculation represents both mills.",
+      "location": "DE background scenario",
+      "characterizations": []
+    },
+    "lca_settings": {
+      "energy_scenario_version": "paired-energy-2026-10-v2",
+      "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+      "electricity_scenario": "E0",
+      "transport": {
+        "waste_to_process": {
+          "enabled": false
+        }
+      },
+      "carbon_accounting": {
+        "mode": "no_additional_source_credit"
+      }
+    },
+    "processes": [
+      {
+        "process_name": "Screening",
+        "process_order": 1,
+        "parameters": [
+          {
+            "parameter_code": "inventory_id",
+            "value": "cycle2-screening-v1",
+            "unit": "",
+            "provenance": "LIT/ASM",
+            "source_note": "SCREENING_INVENTORY provides the electricity and machinery proxy for the sieve shaker.",
+            "parameter_label": "inventory id"
+          },
+          {
+            "parameter_code": "input_mass_kg",
+            "value": 1.0,
+            "unit": "kg",
+            "provenance": "ASM",
+            "source_note": "Dry input basis of the screening inventory.",
+            "parameter_label": "Input mass"
+          },
+          {
+            "parameter_code": "output_mass_kg",
+            "value": 1.0,
+            "unit": "kg",
+            "provenance": "ASM",
+            "source_note": "Full dry-mass recovery assumed. CUNHA2026, Figure 8 shows nearly complete passing at 4 mm.",
+            "parameter_label": "Output mass"
+          },
+          {
+            "parameter_code": "inventory_basis",
+            "value": "processed_input",
+            "unit": "",
+            "provenance": "ASM",
+            "source_note": "Per kg of dry feed entering screening.",
+            "parameter_label": "inventory basis"
+          },
+          {
+            "parameter_code": "coproduct_fraction",
+            "value": 0.0,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "parameter_label": "Co-product fraction",
+            "source_note": "SI Table S2.1, CDW-MA."
+          },
+          {
+            "parameter_code": "allocation_method",
+            "value": "none",
+            "unit": "",
+            "provenance": "ASM",
+            "parameter_label": "allocation method",
+            "source_note": "SI Table S2.1, CDW-MA."
+          }
+        ]
+      },
+      {
+        "process_name": "Grinding",
+        "process_order": 2,
+        "parameters": [
+          {
+            "parameter_code": "F80_um",
+            "value": 4000.0,
+            "unit": "um",
+            "provenance": "ASM",
+            "source_note": "The 4 mm screen opening approximates the feed size at 80% passing.",
+            "parameter_label": "Feed particle size F80"
+          },
+          {
+            "parameter_code": "P80_um",
+            "value": 72.0,
+            "unit": "um",
+            "provenance": "DER",
+            "source_note": "Estimated at 80% passing on the final powder curve in CUNHA2026, Figure 12.",
+            "parameter_label": "Product particle size P80"
+          },
+          {
+            "parameter_code": "Wi_value",
+            "value": 13.6,
+            "unit": "kWh/t",
+            "provenance": "ASM",
+            "source_note": "SI S1.1 and S2.1. Material proxy for the Bond interval and the reference Rittinger coefficient.",
+            "parameter_label": "Bond work index Wi"
+          },
+          {
+            "parameter_code": "fine_K",
+            "value": 680.0,
+            "unit": "kWh·µm/t",
+            "provenance": "DER",
+            "source_note": "SI S1.1. Match the Bond and Rittinger slopes at 100 µm using K_R = 5 W_i sqrt(x_tr).",
+            "parameter_label": "Fine K"
+          },
+          {
+            "parameter_code": "transition_um",
+            "value": 100.0,
+            "unit": "um",
+            "provenance": "ASM",
+            "source_note": "Bond above 100 µm and Rittinger below 100 µm (SI S1.1).",
+            "parameter_label": "transition um"
+          },
+          {
+            "parameter_code": "fine_n",
+            "value": 2.0,
+            "unit": "",
+            "provenance": "LIT",
+            "source_note": "Rittinger exponent.",
+            "parameter_label": "fine n"
+          },
+          {
+            "parameter_code": "material_factor",
+            "value": 1.0,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "source_note": "No additional material correction.",
+            "parameter_label": "material factor"
+          },
+          {
+            "parameter_code": "auxiliaries_factor",
+            "value": 1.15,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "source_note": "SI S1.1 adds 15% for auxiliary electricity.",
+            "parameter_label": "auxiliaries factor"
+          },
+          {
+            "parameter_code": "grinding_model",
+            "value": "hybrid",
+            "unit": "",
+            "provenance": "LIT",
+            "source_note": "Hybrid Bond–Rittinger model, SI S1.1.",
+            "parameter_label": "grinding model"
+          },
+          {
+            "parameter_code": "yield_fraction",
+            "value": 1.0,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "source_note": "Assume full dry-solids recovery during grinding.",
+            "parameter_label": "Target product yield"
+          },
+          {
+            "parameter_code": "coproduct_fraction",
+            "value": 0.0,
+            "unit": "fraction",
+            "provenance": "ASM",
+            "parameter_label": "Co-product fraction",
+            "source_note": "SI Table S2.1, CDW-MA."
+          },
+          {
+            "parameter_code": "allocation_method",
+            "value": "none",
+            "unit": "",
+            "provenance": "ASM",
+            "parameter_label": "allocation method",
+            "source_note": "SI Table S2.1, CDW-MA."
+          },
+          {
+            "parameter_code": "inventory_basis",
+            "value": "target_output",
+            "unit": "",
+            "provenance": "ASM",
+            "source_note": "Per kg of dry ground product.",
+            "parameter_label": "inventory basis"
+          },
+          {
+            "parameter_code": "grinding_machine_kg_per_kg_product",
+            "value": 4.41e-07,
+            "unit": "kg/kg",
+            "provenance": "ASM",
+            "source_note": "Grinding machinery per kg of dry product, SI S1.1.",
+            "parameter_label": "grinding machine kg per kg product"
+          }
+        ]
+      }
+    ],
+    "system_boundary": "Screening and equivalent grinding of supplier-processed mixed CDW aggregate.",
+    "flow_chart": [
+      "Mixed CDW recycled aggregate · Granules · 0–10 mm",
+      "Screening",
+      "Grinding",
+      "Ground mixed CDW powder"
+    ]
+  },
+  "boundary": {
+    "computed": {
+      "feedstock_burdens": {
+        "pre_entry_processing": "not_automatically_inventoried",
+        "rule": "excluded waste burden"
+      },
+      "model_exclusions": [
+        "solid_reject_treatment",
+        "use",
+        "end_of_life"
+      ],
+      "output": {
+        "basis": "dry_final_product",
+        "functional_unit_kg": 1.0,
+        "reference_product": "Ground mixed CDW powder"
+      },
+      "processes": [
+        {
+          "process_name": "Screening",
+          "process_order": 1
+        },
+        {
+          "process_name": "Grinding",
+          "process_order": 2
+        }
+      ],
+      "stage": "scm_lcia",
+      "transport": {
+        "co2_supply": {
+          "freight_scope": "not_applicable",
+          "source": null,
+          "status": "not_needed"
+        },
+        "feedstock_to_process": {
+          "distance_km": null,
+          "enabled": false,
+          "status": "excluded"
+        },
+        "scm_to_recipe": {
+          "status": "outside_scm_stage"
+        }
+      }
+    },
+    "declaration_complete": true,
+    "declared": {
+      "boundary_source": "Cunha et al. (2026), Sections 3.1.2 and 3.2. Figures 8 and 11 describe the aggregate and its processing. Figure 12 gives the final powder size distribution. System boundary as defined in SI Table S2.1.",
+      "characterizations": [],
+      "entry_state": "Supplier-processed aggregate from Portugal.",
+      "material_form": "granules",
+      "moisture_condition": "",
+      "particle_size": "0–10 mm",
+      "pre_entry_processing": "The supplier sorts and reduces the aggregate before entry. One grinding calculation represents the two mills."
+    },
+    "missing_fields": [],
+    "summary": [
+      "Calculated operations: Screening → Grinding.",
+      "Output basis: 1 kg dry Ground mixed CDW powder.",
+      "Previous-life waste-production burdens are excluded. Material descriptions and characterization records do not add inventory or set process parameters automatically.",
+      "Treatment of solid rejects, use phase and end of life are excluded.",
+      "Feedstock transport to processing is not included.",
+      "No external CO₂-supply burden is added to this calculation.",
+      "SCM delivery is outside this SCM stage and is selected separately in a recipe."
+    ],
+    "version": "input-boundary-v2"
+  },
+  "method": [
+    "ecoinvent-3.12",
+    "EF v3.1 no LT",
+    "climate change no LT",
+    "global warming potential (GWP100) no LT"
+  ],
+  "background": "ecoinvent 3.12 cut-off",
+  "foreground_per_kg_dry_product": {
+    "basis": "requested_final_dry_product",
+    "allocated_totals": {
+      "electricity_kwh": {
+        "value": 0.01629650998085944,
+        "unit": "kWh"
+      },
+      "heavy_machine_kg": {
+        "value": 4.17e-11,
+        "unit": "kg"
+      },
+      "grinding_machine_kg": {
+        "value": 4.41e-07,
+        "unit": "kg"
+      },
+      "solid_loss_kg": {
+        "value": 0.0,
+        "unit": "kg"
+      },
+      "coproduct_kg": {
+        "value": 0.0,
+        "unit": "kg"
+      }
+    },
+    "initial_feed_required_kg": 1.0,
+    "process_electricity_kwh": {
+      "Screening": 8.83e-05,
+      "Grinding": 0.01620820998085944
+    },
+    "exchanges": [
+      {
+        "operation": "Route entry",
+        "flow": "Dry feed",
+        "flow_key": "initial_feed_required_kg",
+        "amount": 1,
+        "unit": "kg",
+        "role": "Input"
+      },
+      {
+        "operation": "Screening",
+        "flow": "Electricity",
+        "flow_key": "electricity_kwh",
+        "amount": 8.83e-05,
+        "unit": "kWh",
+        "role": "Input"
+      },
+      {
+        "operation": "Screening",
+        "flow": "Heavy machinery",
+        "flow_key": "heavy_machine_kg",
+        "amount": 4.17e-11,
+        "unit": "kg",
+        "role": "Input"
+      },
+      {
+        "operation": "Grinding",
+        "flow": "Electricity",
+        "flow_key": "electricity_kwh",
+        "amount": 0.01620820998085944,
+        "unit": "kWh",
+        "role": "Input"
+      },
+      {
+        "operation": "Grinding",
+        "flow": "Grinding machinery",
+        "flow_key": "grinding_machine_kg",
+        "amount": 4.41e-07,
+        "unit": "kg",
+        "role": "Input"
+      },
+      {
+        "operation": "Route exit",
+        "flow": "Ground mixed CDW powder",
+        "flow_key": "functional_unit_kg",
+        "amount": 1,
+        "unit": "kg",
+        "role": "Product"
+      }
+    ]
+  },
+  "intermediates": {
+    "derived_intermediates": {
+      "F80_um": 4000.0,
+      "P80_um": 72.0,
+      "fine_K": 680.0,
+      "bond_raw_kwh_per_t": 11.449651191085504,
+      "fine_raw_kwh_per_t": 2.644444444444444,
+      "bond_with_aux_kwh_per_kg": 0.01316709886974833,
+      "fine_with_aux_kwh_per_kg": 0.0030411111111111103
+    }
+  },
+  "figure_4_gwp_kg_co2e_per_kg": 0.008443618793353215,
+  "sources": {
+    "CUNHA2026": {
+      "citation": "Cunha, Kaptan, Ribeiro and Aguiar (2026), Circular Economy in Concrete Technology: Physical and Mechanical Performance and Durability of Concrete Incorporating Construction and Demolition Waste as Partial Cement Replacement, Sustainability 18(23), 12161.",
+      "doi": "10.3390/su182312161",
+      "locations": "Sections 3.1.2 and 3.2. Figures 8 and 11 describe the aggregate and its processing. Figure 12 gives the final powder size distribution."
+    },
+    "SI": {
+      "locations": "SI A, S1.1 (methods), S2.1 (boundaries and inputs) and S2.2 (production GWP per kg dry product)."
+    },
+    "SCREENING_SOURCE": {
+      "citation": "Cuenca-Moyano et al. (2017), Development of the life cycle inventory of masonry mortar made of natural and recycled aggregates, Journal of Cleaner Production 140, 1272–1286.",
+      "doi": "10.1016/j.jclepro.2016.10.029",
+      "locations": "Tables 1 and 4. Vibrating screen electricity per tonne of recycled fine aggregate."
+    },
+    "SCREENING_INVENTORY": {
+      "file": "src/calculation/supporting_data/operation_inventories.py",
+      "note": "Screening, cycle2-screening-v1. The fixed inventory supplies both electricity and heavy machinery coefficients."
+    },
+    "GRINDING_MODEL": {
+      "file": "src/calculation/models/grinding.py",
+      "note": "SI S1.1 uses W_i = 13.6 kWh/t and x_tr = 100 µm. Matching the two slopes gives K_R = 680 kWh·µm/t. See Zogg (1993), p. 58, Eq. (2.15), for the differential size-reduction law."
+    },
+    "FIGURE4": {
+      "file": "production_contributions.csv",
+      "note": "Figure 4, E0 and F0. Reference grinding coefficient K_R = 680 kWh·µm/t."
+    }
+  },
+  "source_inputs": {
+    "screen_cut_mm": {
+      "value": 4.0,
+      "unit": "mm",
+      "provenance": "EXP",
+      "source_note": "CUNHA2026, Section 3.2. Upper size of the screened fraction."
+    },
+    "product_curve_P80_um": {
+      "value": 72.0,
+      "unit": "um",
+      "provenance": "DER",
+      "source_note": "CUNHA2026, Figure 12. Approximate size at 80% cumulative passing on the final powder curve."
+    }
+  },
+  "numerical_derivations": [
+    {
+      "quantity": "F80_um",
+      "numerical_expression": "4 * 1000",
+      "value": 4000.0,
+      "unit": "um",
+      "source": "CUNHA2026 screen cut used as a feed-size proxy."
+    },
+    {
+      "quantity": "fine_K",
+      "numerical_expression": "5 * 13.6 * sqrt(100)",
+      "value": 680.0,
+      "unit": "kWh·µm/t",
+      "source": "SI S1.1, slope matching at the transition size. Inputs from SI S2.1."
+    },
+    {
+      "quantity": "bond_raw_kwh_per_t",
+      "numerical_expression": "10 * 13.6 * (1/sqrt(100) - 1/sqrt(4000))",
+      "value": 11.449651191085504,
+      "unit": "kWh/t",
+      "source": "SI S1.1, Bond duty from 4000 to 100 um."
+    },
+    {
+      "quantity": "fine_raw_kwh_per_t",
+      "numerical_expression": "680 * (1/72 - 1/100)",
+      "value": 2.644444444444444,
+      "unit": "kWh/t",
+      "source": "SI S1.1, Rittinger duty from 100 to 72 um."
+    },
+    {
+      "quantity": "bond_with_aux_kwh_per_kg",
+      "numerical_expression": "1.15 * 11.449651191085504 / 1000",
+      "value": 0.01316709886974833,
+      "unit": "kWh/kg dry product",
+      "source": "Bond electricity including auxiliaries."
+    },
+    {
+      "quantity": "fine_with_aux_kwh_per_kg",
+      "numerical_expression": "1.15 * 2.644444444444444 / 1000",
+      "value": 0.0030411111111111103,
+      "unit": "kWh/kg dry product",
+      "source": "Fine-grinding electricity including auxiliaries."
+    },
+    {
+      "quantity": "grinding_electricity_kwh_per_kg",
+      "numerical_expression": "0.01316709886974833 + 0.0030411111111111103",
+      "value": 0.01620820998085944,
+      "unit": "kWh/kg dry product",
+      "source": "SI S1.1, combined grinding electricity."
+    },
+    {
+      "quantity": "screening_electricity_kwh_per_kg_product",
+      "numerical_expression": "0.0883 / 1000",
+      "value": 8.83e-05,
+      "unit": "kWh/kg dry product",
+      "source": "SCREENING_SOURCE, with full dry-solids recovery."
+    },
+    {
+      "quantity": "total_electricity_kwh_per_kg_product",
+      "numerical_expression": "8.83e-05 + 0.01620820998085944",
+      "value": 0.01629650998085944,
+      "unit": "kWh/kg dry product",
+      "source": "Screening and grinding at reference yields."
+    }
+  ],
+  "material_snapshot": {
+    "name": "Paper · CDW-MA · SCM",
+    "boundary": "Selected waste-processing route under cut-off; SCM delivery excluded; waste transport excluded",
+    "background_fingerprint": "0f9b12282a8eec07e2f080e2fd1ffcafff6136cc1096ee999d667443edb0f413",
+    "transport": [],
+    "energy_scenario": "E0",
+    "energy_scenario_version": "paired-energy-2026-10-v2",
+    "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+    "carbon_accounting_version": "carbon-accounting-v2",
+    "co2_source": null,
+    "co2_source_label": null,
+    "electricity_source": {
+      "unit": "kilowatt hour"
+    },
+    "heat_source": {
+      "unit": "megajoule"
+    }
+  }
+}

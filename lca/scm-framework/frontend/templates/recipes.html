@@ -4,10 +4,17 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='nzc-brand.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='recipes.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='recipe-performance.css') }}">
 </head><body class="nzc-workspace recipe-workspace">
   <a class="skip-link" href="#main">Skip to recipe</a>
   <aside class="sidebar"><a class="brand" href="/" aria-label="SCM pathway builder"><img class="brand-logo" src="{{ url_for('static', filename='brand/NZC_RGB-23.jpg') }}" width="1417" height="1380" alt="Net-Zero Concrete · SPP 2436"></a>
-    <nav class="main-nav" aria-label="Workspace"><a class="nav-item" data-short="SCM" title="Build SCM material" href="/">1 · Build SCM material</a><a class="nav-item active" data-short="Mix" title="Build a mix" href="/recipes" aria-current="page">2 · Build a mix</a><a class="nav-item" data-short="GWP" title="Mix results" href="#recipeResults">Mix results</a><a class="nav-item" data-short="Saved" title="Saved mixes" href="#savedRecipes">Saved mixes</a></nav>
+    <nav class="main-nav" aria-label="Workspace">
+      <a class="nav-item" data-short="SCM" title="Build SCM material" href="/">1 · Build SCM material</a>
+      <a class="nav-item active" data-short="Mix" title="Build a mix" href="/recipes" aria-current="page">2 · Build a mix</a>
+      <a class="nav-item" data-short="GWP" title="Mix results" href="#recipeResults">Mix results</a>
+      <a class="nav-item" data-short="Saved" title="Saved mixes" href="#savedRecipes">Saved mixes</a>
+      <a class="nav-item" data-short="Pair" title="Compare mixes" href="/compare">3 · Compare mixes</a>
+    </nav>
   </aside>
   <div class="app-shell"><header class="topbar"><a class="header-brand" href="/"><img src="{{ url_for('static', filename='brand/NZC_RGB-25.jpg') }}" width="2013" height="593" alt="Net-Zero Concrete · SPP 2436"></a></header>
   <main id="main"><div class="page-heading"><div><h1>Build your mixture<span class="title-dot">.</span></h1></div><a class="button" href="/">← Build SCM material</a></div>
@@ -21,29 +28,99 @@
         <section class="recipe-definition" aria-labelledby="recipeDefinitionTitle">
           <h3 id="recipeDefinitionTitle">Define your recipe</h3>
           <div class="ingredient-head"><span>Ingredient</span><span id="massUnit">Mass · kg/m³</span></div><div id="ingredientRows"></div>
-          <div id="recycledControls" hidden><label>Recovered target yield · %<input id="recycledYield" type="number" min="0.001" max="100" step="any"></label><details><summary>Recycled inventory basis</summary><p>Each recycled fraction uses Crushing → Screening. Default yield: <span id="recycledDefaultYield"></span>%; no reject treatment or coproduct credit. The SCM route is not counted again.</p></details></div>
-          <section class="direct-materials-section" aria-labelledby="otherMaterialsTitle"><div class="card-heading"><h4 id="otherMaterialsTitle">Other materials</h4></div><div class="direct-search"><input id="directSearch" type="search" aria-label="Search other materials" placeholder="Search by material name…"><select id="directSearchResults" aria-label="Select a material to add" hidden></select></div><div id="directMaterialRows" aria-live="polite"></div><details><summary>Inventory scope</summary><p>Only kilogram-based ecoinvent markets are selectable. Materials without a verified inventory cannot be treated as zero burden.</p></details></section>
+          <div id="recycledControls" hidden>
+            <label>Recycled aggregate yield · %<input id="recycledYield" type="number" min="0.001" max="100" step="any" aria-describedby="recycledProcessing"></label>
+            <small id="recycledProcessing">Processing: Crushing → Screening</small>
+          </div>
+          <section class="direct-materials-section" aria-labelledby="otherMaterialsTitle"><div class="card-heading"><h4 id="otherMaterialsTitle">Other materials</h4></div><div class="direct-search"><input id="directSearch" type="search" aria-label="Search other materials" placeholder="Search by material name…"><select id="directSearchResults" aria-label="Select a material to add" hidden></select></div><div id="directMaterialRows" aria-live="polite"></div></section>
         </section>
       </section>
       <section class="card recipe-delivery" aria-labelledby="scmTransportTitle"><div class="card-heading"><h2 id="scmTransportTitle">SCM delivery</h2></div>
-        <label class="recipe-check"><input id="scmTransportEnabled" type="checkbox">SCM → concrete / mortar plant</label>
-        <div id="scmTransportFields" hidden><div class="recipe-grid"><label class="wide">One-way loaded distance · km<input id="scmTransportDistance" type="number" min="0.001" step="any"></label></div><label>SCM freight dataset · ecoinvent<select id="scmTransportSource"></select></label></div>
-        <details><summary>Delivery basis</summary><p>Dry SCM kg ÷ 1,000 × one-way km = tonne-km. The freight dataset includes average empty returns; inbound waste transport remains in the SCM item.</p></details>
+        <label class="recipe-check"><input id="scmTransportEnabled" type="checkbox">SCM → mixing plant</label>
+        <div id="scmTransportFields" hidden><div class="recipe-grid"><label class="wide">One-way distance · km<input id="scmTransportDistance" type="number" min="0.001" step="any"></label></div><label>Freight dataset<select id="scmTransportSource"></select></label></div>
       </section>
-      <section class="card"><div class="card-heading"><h2>Volume &amp; mixing</h2></div>
+      <section class="card"><div class="card-heading"><h2>Densities &amp; mixing</h2></div>
         <div id="batchControls" class="recipe-grid" hidden><label>Fresh batch volume<select id="volumeMode"><option value="absolute">Estimate from particle densities + air</option><option value="measured">I have measured the batch volume</option></select></label><label id="measuredVolumeLabel" hidden>Measured volume · m³<input id="measuredVolume" type="number" min="0.000000001" step="any"></label></div>
-        <details><summary>Densities &amp; air</summary><div class="recipe-grid" id="densityFields"></div><label>Air content · volume %<input id="airPercent" type="number" min="0" max="99.99" step="any"></label></details>
-        <label>Mixing inventory<select id="preparationMode"><option value="mixing">Mixing</option><option value="foam">Foam concrete mixing · provisional per tonne</option><option value="none">No mixing inventory</option></select></label><div id="foamPreparationFields" class="foam-preparation-fields" hidden><div class="recipe-grid"><label>Reference mix mass · kg<input id="foamReferenceMass" type="number" min="0.000001" step="any"></label><label>Heavy machine · kg per inventory unit<input id="foamMachineKgPerUnit" type="number" min="0.000001" step="any"></label></div><details><summary>Why these defaults?</summary><p id="foamDefaultsSource"></p></details></div><details id="mixingInventoryBasis"><summary>Mixing inventory</summary><p id="prepSource"></p><p>Process water and its wastewater/evaporation flows are included; recipe water and other ingredients are counted separately.</p></details>
+        <details><summary>Material densities &amp; air content</summary><div class="recipe-grid" id="densityFields"></div><label>Air content · % by volume<input id="airPercent" type="number" min="0" max="99.99" step="any"></label></details>
+        <label>Mixing inventory
+          <select id="preparationMode">
+            <option value="mixing">Normal concrete mixing</option>
+            <option value="foam">Foam concrete mixing (provisional)</option>
+            <option value="none">No mixing inventory</option>
+          </select>
+        </label>
+        <div id="foamPreparationFields" class="foam-preparation-fields" hidden>
+          <div class="recipe-grid">
+            <label>Reference mix mass · kg<input id="foamReferenceMass" type="number" min="0.000001" step="any"></label>
+            <label>Heavy machine · kg per inventory unit<input id="foamMachineKgPerUnit" type="number" min="0.000001" step="any"></label>
+          </div>
+        </div>
       </section></div>
-      <aside class="recipe-aside"><section class="card performance-card"><h2>Measured strength</h2><label>Compressive strength · MPa<input id="strengthMpa" type="number" min="0.000001" step="any"></label><label>Test age · days<input id="strengthAge" type="number" min="0.001" value="28" step="any"></label><label class="recipe-check"><input id="strengthMatched" type="checkbox">Strength matches this exact recipe.</label><div class="formula-note">I₂₈ = GWP per m³ / f<sub>c,28</sub></div><details><summary>Comparison limit</summary><p>Strength is not predicted. Compare only matching specimen classes and test conditions; this is not a performance-equivalent functional unit.</p></details></section>
+      <aside class="recipe-aside">
+        <section class="card performance-card" id="performanceCard" aria-labelledby="performanceTitle">
+          <div class="card-heading"><h2 id="performanceTitle">Performance</h2><small id="testCount" aria-live="polite">Optional</small></div>
+          <label>Add test result
+            <select id="testCategory" aria-haspopup="dialog" aria-controls="performanceDialog">
+              <option value="">Choose a test category…</option>
+            </select>
+          </label>
+          <p id="testReview" class="durability-review-note" hidden>Recipe changed. Edit each test to confirm it still applies.</p>
+          <div id="performanceRows"></div>
+          <small id="testStatus" role="status"></small>
+          <details>
+            <summary>How results are used</summary>
+            <p>For each matched compressive strength, the model divides GWP per m³ by the strength at that age. The 28-day index uses only the 28-day measurement.</p>
+            <p>Other tests are shown alongside GWP. Compare results for the same specimen class and test conditions.</p>
+          </details>
+        </section>
         <section class="card reference-card" id="referenceConcreteCard"><h2>Reference concrete</h2><label>ecoinvent production activity<select id="referenceConcreteCode"><option value="">Select Concrete as specimen class</option></select></label></section>
       </aside></div>
       <div class="run-bar"><div class="run-actions"><button type="button" class="button" id="saveRecipe">Save recipe snapshot</button><button type="submit" class="button primary" id="calculateRecipe">Calculate recipe →</button></div></div>
     </fieldset></form>
     <section id="recipeResults" aria-live="polite"><div class="results-heading"><h2>Mix results</h2><button class="button" id="exportRecipe" disabled>Export JSON</button></div><div id="recipeResultBody" class="card empty-state"><h2>No result yet</h2></div></section>
-    <section class="card" id="savedRecipes"><div class="card-heading"><h2>Saved recipe snapshots</h2><button type="button" class="button" id="refreshRecipes">Refresh</button></div><div id="savedRecipeList"></div></section>
+    <section class="card" id="savedRecipes">
+      <div class="card-heading">
+        <h2>Saved mixes</h2>
+        <div class="saved-actions">
+          <button type="button" class="button" id="refreshRecipes">Refresh</button>
+          <a class="button" href="/compare">Compare mixes →</a>
+        </div>
+      </div>
+      <div id="savedRecipeList"></div>
+    </section>
   </main></div>
-  <dialog id="historyScmDialog" class="reference-dialog" aria-labelledby="historyScmTitle"><form id="historyScmForm"><div class="dialog-heading"><h2 id="historyScmTitle">Use saved SCM</h2><button class="button" type="button" id="closeHistoryScm">Close</button></div><p id="historyScmRoute"></p><div class="reference-controls"><label>SCM material name<input id="historyScmName" required maxlength="200"></label><label>Particle density · kg/m³<input id="historyScmDensity" type="number" min="0.001" step="any" required></label></div><details><summary>Inherited LCA settings</summary><p>The paired electricity and process-heat scenario, transport and CO₂ supply follow this route. Released CO₂ +1; retained CO₂ −1.</p></details><p id="historyScmMessage" role="status" aria-live="polite"></p><button class="button primary" type="submit" id="confirmHistoryScm">Use SCM in mix</button></form></dialog>
+  <dialog id="performanceDialog" class="reference-dialog" aria-labelledby="testTitle">
+    <form id="performanceForm">
+      <div class="dialog-heading">
+        <div><span class="eyebrow" id="testCategoryName"></span><h2 id="testTitle">Add test result</h2></div>
+        <span class="quiet-badge" id="testClass"></span>
+      </div>
+      <div class="test-fields">
+        <label class="wide">Test indicator<select id="testProperty" required autofocus></select></label>
+        <label class="wide" hidden>Indicator name<input id="testPropertyName" maxlength="200" disabled></label>
+        <div class="test-numbers wide">
+          <label>Result<input id="testValue" type="number" step="any" required></label>
+          <label>Unit<input id="testUnit" maxlength="80" required></label>
+          <label><span id="testAgeLabel">Test age · days</span><input id="testAge" type="number" min="0" step="any" placeholder="Not reported"></label>
+          <label hidden>Exposure · days<input id="testExposure" type="number" min="0" step="any" placeholder="Not reported" disabled></label>
+        </div>
+        <datalist id="testUnits"></datalist>
+        <label>Specimen<input id="testSpecimen" maxlength="1000" placeholder="Shape and dimensions"></label>
+        <label>Curing<input id="testCuring" maxlength="1000" placeholder="Duration and conditions"></label>
+        <label class="wide">Test method and conditions<textarea id="testMethod" rows="2" maxlength="4000" placeholder="Standard, procedure and conditions"></textarea></label>
+      </div>
+      <label class="recipe-check"><input type="checkbox" id="testMatched">This test matches the recipe, SCM route and specimen class.</label>
+      <small id="testHint" role="status"></small>
+      <p class="notification error" id="testError" role="alert" hidden></p>
+      <div class="test-actions">
+        <button type="button" class="button" id="cancelTest">Cancel</button>
+        <button type="submit" class="button primary" id="confirmTest">Confirm test</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="historyScmDialog" class="reference-dialog" aria-labelledby="historyScmTitle"><form id="historyScmForm"><div class="dialog-heading"><h2 id="historyScmTitle">Use saved SCM</h2><button class="button" type="button" id="closeHistoryScm">Close</button></div><p id="historyScmRoute"></p><div class="reference-controls"><label>SCM material name<input id="historyScmName" required maxlength="200"></label><label>Particle density · kg/m³<input id="historyScmDensity" type="number" min="0.001" step="any" required></label></div><p id="historyScmMessage" role="status" aria-live="polite"></p><button class="button primary" type="submit" id="confirmHistoryScm">Use SCM in mix</button></form></dialog>
   <dialog id="recipeExportDialog" class="reference-dialog" aria-labelledby="recipeExportTitle"><div class="dialog-heading"><h2 id="recipeExportTitle">Recipe JSON</h2><button id="closeRecipeExport" class="button">Close</button></div><textarea id="recipeExportText" readonly rows="16" aria-label="Recipe JSON"></textarea><button class="button primary" id="downloadRecipeJson">Download JSON</button></dialog>
+  <script src="{{ url_for('static', filename='boundary-panel.js') }}"></script>
+  <script src="{{ url_for('static', filename='recipe-performance.js') }}"></script>
   <script src="{{ url_for('static', filename='recipes.js') }}"></script>
 </body></html>

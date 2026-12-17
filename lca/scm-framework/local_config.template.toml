@@ -1,12 +1,12 @@
 # Copy to local_config.toml on your own computer; never commit the real file.
-# A licensed ecoinvent/Brightway installation is optional for SCM foreground calculations.
+# Foreground calculations run without Brightway except for routes containing Sorting.
+# GWP calculations require a local licensed ecoinvent database.
 [background]
 project_dir = "/path/to/your/Brightway/project"
 python = "/path/to/python/with/brightway"
 database = "ecoinvent-3.12-cutoff"
 method = ["ecoinvent-3.12", "EF v3.1 no LT", "climate change no LT", "global warming potential (GWP100) no LT"]
-# Optional, if the licensed mixing inventory is stored outside the source tree:
-# preparation_inventory = "/path/to/private/preparation_inventory.json"
+# Normal concrete mixing is derived from this project. No inventory file is required.
 
 # If your licensed database uses another exact provider name/location, override it.
 # No activity IDs, processed-package filenames, or characterization scores are configured.

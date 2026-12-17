@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
+from sorting_helpers import synthetic_sorting
 from src.calculation.engine import run_calculation
 
 
@@ -16,6 +17,9 @@ def route_cases():
 
 
 class RecordingConsistencyTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(synthetic_sorting())
+
     def test_current_routes_calculate_with_records(self):
         for case in route_cases():
             with self.subTest(case=case["name"]):

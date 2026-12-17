@@ -6,14 +6,24 @@ No SCM double counting: a material item's per-kg score already contains its rout
 import copy
 import math
 
+from src.boundary import (
+    BOUNDARY_VERSION, finalize_boundary_record, validate_material_boundary,
+    validate_feedstock_burden_rule,
+)
 from src.calculation import run_calculation
 from src.calculation.units import KWH_TO_MJ
 from src.calculation.process_settings.carbonation import (
     INPUT_DEFAULTS_VERSION,
 )
 from . import background as bg
-from .co2_sources import SOURCES as CO2_SOURCES
-from .electricity_scenarios import ENERGY_SCENARIO_VERSION
+from .durability import normalize_durability_tests
+from .performance import indexed_tests, normalize_performance_tests, paper_strength
+from .co2_sources import SOURCES as CO2_SOURCES, activity_rows as co2_activity_rows
+from .carbon_accounting import (
+    CARBON_ACCOUNTING_VERSION, SOURCE_CREDIT_FLOW, accounting_note, carbon_rows,
+    normalize_carbon_accounting, physical_co2_record,
+)
+from .electricity_scenarios import ENERGY_SCENARIO_VERSION, LEGACY_ENERGY_VERSION
 from .model_contract import IncompatibleModelError, require_current_settings, require_current_processes
 from .recording import finalize_lcia_recording
 from .exchange_mapping import FLOW_MAP, PHYSICAL_ONLY
@@ -42,13 +52,38 @@ def number(value, label, minimum=0, positive=False):
     return n
 
 
+def require_snapshot_boundary(snapshot):
+    """Require an authored entry record for reuse; never reconstruct old snapshots."""
+    record = snapshot.get('boundary_record') if isinstance(snapshot, dict) else None
+    try:
+        if not isinstance(record, dict):
+            raise ValueError('Missing entry boundary')
+        declared = record.get('declared')
+        if not isinstance(declared, dict):
+            raise ValueError('Missing material declaration')
+        if record.get('version') == 'input-boundary-v1':
+            # Retain the original, complete declaration and hash. A new UI
+            # field does not invalidate an already characterized v1 snapshot.
+            for key in ('entry_state', 'pre_entry_processing', 'boundary_source'):
+                if not isinstance(declared.get(key), str) or not declared[key].strip():
+                    raise ValueError('Incomplete v1 boundary declaration')
+        elif record.get('version') == BOUNDARY_VERSION:
+            validate_material_boundary(declared, required=True)
+        else:
+            raise ValueError('Unsupported entry-boundary version')
+    except ValueError as exc:
+        raise ValueError('This saved SCM has no complete entry-boundary record. '
+                         'Complete the input material description and create a new SCM snapshot before recipe calculation.') from exc
+    return record
+
+
 def scm_foreground(pathway):
-    """Validate a reusable SCM without accessing the background database."""
+    """Validate a reusable SCM. Only Sorting needs a local inventory lookup here."""
     request = copy.deepcopy(pathway)
     require_current_energy_model(request)
     material = request.get('material') or {}
-    if isinstance(material, dict) and material.get('feedstock_burden_rule') not in (None, '', 'excluded waste burden'):
-        raise ValueError('This material module supports the declared waste cut-off boundary only. Included/allocated feedstock upstream burdens need an explicit inventory before saving a characterized item.')
+    if isinstance(material, dict):
+        validate_feedstock_burden_rule(material.get('feedstock_burden_rule'))
     request['functional_unit_kg'] = 1
     result = run_calculation(request)
     if not result.ok:
@@ -96,17 +131,27 @@ def characterize_scm(pathway):
     request, result = scm_foreground(pathway)
     has_carbonation = any(step.process_name == 'Carbonation' for step in result.items)
     settings = lca_settings(request, has_carbonation=has_carbonation)
+    if (settings['energy_scenario_version'] == LEGACY_ENERGY_VERSION
+            and settings.get('electricity_scenario') == 'E2'):
+        raise IncompatibleModelError('Saved E2 used Swiss renewable electricity. Select an energy '
+                                     'scenario again before calculating. E2 now uses German onshore wind.')
+    carbon_accounting = normalize_carbon_accounting(settings)
     amount = result.summary['allocated_totals']
+    # Validate each gas balance before background access. A thermal operation
+    # releases feedstock CO2 but has no external makeup and receives no credit.
+    for step in result.summary['steps']:
+        carbon_rows(step['allocated_contributions'], carbon_accounting)
     source_key = settings.get('co2_source', 'C0') if has_carbonation else None
     co2_source = CO2_SOURCES.get(source_key)
     source_activity_rows = []
     source_elementary_rows = []
     if co2_source:
-        source_activity_rows = [(amount, unit, bg.exact_activity(name, location, unit))
-                                for name, location, amount, unit in co2_source['entries']]
+        source_activity_rows = co2_activity_rows(source_key)
         source_elementary_rows = [(amount, unit, bg.exact_elementary(name, categories, unit))
                                   for name, categories, amount, unit in co2_source['elementary']]
     providers = dict(bg.catalogue()['providers'])
+    if 'wastewater_code' in settings:
+        providers['wastewater'] = bg.selected_provider('wastewater', settings['wastewater_code'])
     energy_scenario = settings.get('electricity_scenario') or 'E0'
     electricity, fixed_electricity_factor, heat, fixed_heat_factor = bg.sensitivity_energy(energy_scenario)
     if electricity['unit'] != 'kilowatt hour' or heat['unit'] != 'megajoule':
@@ -157,7 +202,7 @@ def characterize_scm(pathway):
     source_provider = (dict(name=source_label, location='Author inventory')
                        if has_carbonation else None)
 
-    def characterize_flows(flows):
+    def characterize_flows(flows, *, validate_balance=True):
         rows = []
         for key,(provider,multiplier) in FLOW_MAP.items():
             if flows.get(key,0):
@@ -168,15 +213,13 @@ def characterize_scm(pathway):
                 factor = scores[source['code']]
                 rows.append(dict(flow=key, amount=value*sign, unit=source['unit'],
                     provider=source, factor=factor, gwp=value*sign*factor))
-        rows.extend(dict(flow=key, amount=flows.get(key,0), factor=factor,
-            gwp=flows.get(key,0)*factor, unit='kg') for key,factor in
-            [('co2_emitted_kg',1), ('co2_stored_kg',-1)])
+        rows.extend(carbon_rows(flows, carbon_accounting, validate_balance=validate_balance))
         if has_carbonation:
             rows.append(dict(flow='co2_makeup_kg', amount=flows.get('co2_makeup_kg',0), factor=supply,
                 gwp=flows.get('co2_makeup_kg',0)*supply, unit='kg', provider=source_provider))
         return rows
 
-    contributions = characterize_flows(amount)
+    contributions = characterize_flows(amount, validate_balance=False)
     processes = []
     for step in result.summary['steps']:
         rows = characterize_flows(step['allocated_contributions'])
@@ -191,16 +234,23 @@ def characterize_scm(pathway):
     total = math.fsum(r['gwp'] for r in contributions)
     if not math.isfinite(total):
         raise ValueError('SCM GWP overflow')
+    source_credit = math.fsum(r['gwp'] for r in contributions if r['flow'] == SOURCE_CREDIT_FLOW)
+    legacy_credit = math.fsum(r['gwp'] for r in contributions if r['flow'] == 'co2_stored_kg')
+    before_credit = math.fsum(r['gwp'] for r in contributions
+                             if r['flow'] not in (SOURCE_CREDIT_FLOW, 'co2_stored_kg'))
     # Store resolved defaults so snapshots remain explicit and reproducible.
     request['lca_settings'] = dict(
         energy_scenario_version=ENERGY_SCENARIO_VERSION,
         input_defaults_version=INPUT_DEFAULTS_VERSION,
+        carbon_accounting=copy.deepcopy(carbon_accounting),
         transport={key: next((dict(enabled=True, activity_code=leg['provider']['code'],
             distance_km=leg['distance_km'], moisture_percent=leg['moisture_percent']) for leg in legs if leg['key']==key),
             dict(enabled=False)) for key in ('waste_to_process',)})
     if has_carbonation:
         request['lca_settings']['co2_source'] = source_key
     request['lca_settings']['electricity_scenario'] = energy_scenario
+    if 'wastewater_code' in settings:
+        request['lca_settings']['wastewater_code'] = providers['wastewater']['code']
     if 'recipe_transport' in settings:
         request['lca_settings']['recipe_transport'] = copy.deepcopy(settings['recipe_transport'])
     delivery = 0
@@ -208,7 +258,14 @@ def characterize_scm(pathway):
     records = finalize_lcia_recording(
         foreground['records'], settings=request['lca_settings'], processes=processes,
         transport=legs, source_components=source_components,
-        electricity_source=providers['electricity'], heat_source=providers['heat'], method=bg.METHOD)
+        electricity_source=providers['electricity'], heat_source=providers['heat'], method=bg.METHOD,
+        co2_makeup_kg=amount.get('co2_makeup_kg', 0))
+    boundary_record = records['boundary_record']
+    foreground['boundary_record'] = copy.deepcopy(boundary_record)
+    foreground['summary']['boundary_record'] = copy.deepcopy(boundary_record)
+    foreground['records']['boundary_record'] = copy.deepcopy(boundary_record)
+    foreground['records']['route']['boundary_record'] = copy.deepcopy(boundary_record)
+    foreground['records']['C']['boundary_record'] = copy.deepcopy(boundary_record)
     energy_contributions = {flow: next((row['gwp'] for row in contributions if row['flow'] == flow), 0)
                             for flow in ('electricity_kwh', 'heat_kwh')}
     energy = dict(electricity_kwh=amount.get('electricity_kwh', 0),
@@ -218,6 +275,13 @@ def characterize_scm(pathway):
                   heat_gwp_kg_co2e=energy_contributions['heat_kwh'],
                   kwh_to_mj=KWH_TO_MJ)
     return dict(pathway=request, foreground=foreground, lcia_recording=records['C'],
+        boundary_record=copy.deepcopy(boundary_record),
+        carbon_accounting=copy.deepcopy(carbon_accounting),
+        carbon_accounting_version=CARBON_ACCOUNTING_VERSION,
+        before_source_credit_gwp_kg_co2e_kg=before_credit,
+        source_avoided_credit_gwp_kg_co2e_kg=source_credit,
+        legacy_retention_credit_gwp_kg_co2e_kg=legacy_credit,
+        **physical_co2_record(result.summary['totals'], 1),
         gwp_kg_co2e_kg=total, contributions=contributions,
         production_gwp_kg_co2e_kg=total-delivery, delivery_gwp_kg_co2e_kg=delivery,
         transport=legs, process_contributions=processes, energy_scenario=energy_scenario,
@@ -231,11 +295,13 @@ def characterize_scm(pathway):
             + ('included' if any(leg['key']=='waste_to_process' for leg in legs) else 'excluded'),
         assumptions=[f"SCM equipment electricity: {providers['electricity'].get('label', providers['electricity']['name'])} ({providers['electricity']['location']}).",
             f"SCM process heat: {providers['heat']['name']} ({providers['heat']['location']}); foreground kWh converted to MJ by ×3.6 before characterization. Heating and drying are excluded from equipment electricity.",
-            ('E1 uses the SI S3 derived lignite supply delivered at medium voltage; its grid and transformation are included once.'
+            ('E1 uses German lignite electricity delivered at medium voltage with grid and transformation losses.'
              if energy_scenario == 'E1' else 'E0 uses the German medium-voltage electricity market.' if energy_scenario == 'E0'
-             else 'E2 uses the renewable electricity market and future-heat market proxy; the heat proxy is not a validated high-temperature process-heat technology.'),
+             else 'E2 uses German onshore wind electricity delivered at medium voltage and the global future heat market as a proxy for process heat.'),
             'Only explicit foreground electricity and process-heat providers vary with E0/E1/E2; embedded upstream energy and mixture preparation stay fixed.',
-            *([f'Conditional paper CO2 convention: released CO2 +1; retained CO2 −1; external makeup uses {source_label} ({supply:.6g} kg CO2e/kg CO2).',
+            accounting_note(carbon_accounting, source_key),
+            'Feedstock CO2 released during thermal activation remains a positive emission and receives no external-source credit.',
+            *([f'External makeup uses {source_label} ({supply:.6g} kg CO2e/kg CO2); supply burdens are included in every accounting mode.',
                'CO2 makeup loss is an alias of emitted CO2, never counted twice.'] if has_carbonation else []),
             'Optional inbound waste transport: dry cargo tonnes × one-way loaded distance. ecoinvent freight includes average loading/empty returns; distance is not doubled. Inbound burden follows the route allocation.',
             'SCM delivery is selected and accounted for separately in a recipe.',
@@ -258,9 +324,23 @@ def calculate_scm_lca(payload):
     # that explicit basis beside the caller's requested-FU foreground records.
     result['records']['C']['lcia_resolution'] = copy.deepcopy(snapshot['lcia_recording'])
     result['records']['C']['lcia_status'] = 'calculated'
+    result['records']['C']['carbon_accounting_status'] = 'resolved_in_lcia_resolution'
     result['records']['C']['status'] = 'foreground_with_lcia_resolution'
+    boundary_record = finalize_boundary_record(
+        result['summary']['boundary_record'], transport=snapshot['transport'],
+        co2_source=snapshot['co2_source'], co2_source_inventory=snapshot['co2_source_inventory'],
+        co2_makeup_kg=result['summary']['allocated_totals'].get('co2_makeup_kg', 0))
+    result['summary']['boundary_record'] = boundary_record
+    result['boundary_record'] = copy.deepcopy(boundary_record)
+    result['records']['boundary_record'] = copy.deepcopy(boundary_record)
+    result['records']['route']['boundary_record'] = copy.deepcopy(boundary_record)
+    result['records']['C']['boundary_record'] = copy.deepcopy(boundary_record)
     result['lca'] = {k:v for k,v in snapshot.items() if k not in ('foreground','pathway','lcia_recording')}
     result['lca'].update(functional_unit_kg=fu, gwp_kg_co2e=total, breakdown_basis='per 1 kg dry SCM')
+    # Snapshot contributions and *_kg_co2e_kg stay per kg. These physical masses
+    # alone are reported on the selected FU, taken from the unchanged engine.
+    result['lca'].update(physical_co2_record(foreground.summary['totals'], fu))
+    result['lca']['boundary_record'] = copy.deepcopy(boundary_record)
     result['summary'].update(calculation_kind='lca_climate_change', lcia_status='calculated')
     return result
 
@@ -271,7 +351,15 @@ def recycled_inventory(yield_fraction=DEFAULTS['recycled_yield_fraction']):
         raise ValueError('Recycled aggregate target yield cannot exceed 100%')
     # This is an independent recycled-aggregate route, not the SCM binder route.
     steps = [('Crushing', {}), ('Screening', dict(input_mass_kg=1,output_mass_kg=y))]
-    request = dict(functional_unit_kg=1, lca_settings=dict(
+    request = dict(functional_unit_kg=1, reference_product='Dry recycled aggregate', material=dict(
+        material_type='Recycled aggregate', material_name='Built-in recycled aggregate route',
+        feedstock_burden_rule='excluded waste burden',
+        material_form='Solid mineral fragments (built-in recycling proxy)',
+        moisture_condition='Dry feed assumed by the built-in recycling proxy.',
+        entry_state='Dry waste mineral material entering the built-in crushing and screening route.',
+        pre_entry_processing='No pre-entry preparation inventory is assigned by this built-in proxy; waste generation and demolition are outside its scope.',
+        boundary_source='Framework recipe recycled_inventory: fixed Crushing and Screening inventories; user-selected screening yield.'),
+        lca_settings=dict(
         energy_scenario_version=ENERGY_SCENARIO_VERSION,
         input_defaults_version=INPUT_DEFAULTS_VERSION),
         processes=[dict(process_name=name, process_order=i+1,
@@ -325,6 +413,12 @@ def recipe_transport(payload, item, scm_mass, volume):
 def calculate_recipe(payload, get_material):
     if not isinstance(payload, dict):
         raise ValueError('Recipe must be a JSON object')
+    # A unified list, including an explicitly empty one, supersedes legacy fields.
+    tests = payload.get('performance_tests')
+    if tests is None:
+        durability_tests = normalize_durability_tests(payload.get('durability_tests'))
+    else:
+        tests = normalize_performance_tests(tests)
     kind = payload.get('specimen_class')
     if kind not in ('paste','mortar','concrete','foam_concrete'):
         raise ValueError('Choose paste, mortar, concrete or foam concrete')
@@ -374,6 +468,12 @@ def calculate_recipe(payload, get_material):
     if item:
         require_current_settings(item['snapshot'].get('pathway', {}).get('lca_settings'),
                                  label='Saved SCM material')
+        require_snapshot_boundary(item['snapshot'])
+        if item['snapshot'].get('gwp_basis') == 'figure_4':
+            # A paper benchmark is for inspection only. Characterize the saved
+            # route locally without replacing the original study or personal SCMs.
+            local = characterize_scm(item['snapshot']['pathway'])
+            item = dict(item, snapshot=local, recalculated_study=True)
     densities = payload.get('densities',{})
     if not isinstance(densities,dict):
         raise ValueError('Densities must be an object')
@@ -431,8 +531,16 @@ def calculate_recipe(payload, get_material):
         if k=='scm':
             factor=item['snapshot']['gwp_kg_co2e_kg']
             source=dict(item_id=item['id'],name=item['name'],snapshot_hash=item['snapshot_hash'],method=item['snapshot']['method'],
-                        boundary='SCM production including recorded waste transport; SCM delivery accounted separately in recipe',
-                        transport=item['snapshot'].get('transport', []))
+                        boundary=item['snapshot']['boundary'],
+                        boundary_record=copy.deepcopy(item['snapshot']['boundary_record']),
+                        carbon_accounting=copy.deepcopy(item['snapshot'].get('carbon_accounting')),
+                        carbon_accounting_version=item['snapshot'].get('carbon_accounting_version'),
+                        co2_source=item['snapshot'].get('co2_source'),
+                        co2_source_label=item['snapshot'].get('co2_source_label'),
+                        transport=copy.deepcopy(item['snapshot'].get('transport', [])),
+                        recipe_delivery_included=delivery['included'])
+            if item.get('recalculated_study'):
+                source['gwp_basis']='local_recalculation'
             if source['method'] != bg.METHOD:
                 raise ValueError('SCM item method differs from recipe LCIA method')
         elif k.startswith('recycled_'):
@@ -488,9 +596,12 @@ def calculate_recipe(payload, get_material):
     total=math.fsum(r['gwp_kg_co2e_m3'] for r in rows)+prep_gwp+delivery['gwp_kg_co2e_m3']
     if not math.isfinite(total):
         raise ValueError('Recipe GWP overflow')
-    strength=payload.get('strength_mpa')
-    age=payload.get('strength_age_days',28)
-    matched=payload.get('strength_matches_recipe',False)
+    if tests is None:
+        strength=payload.get('strength_mpa')
+        age=payload.get('strength_age_days',28)
+        matched=payload.get('strength_matches_recipe',False)
+    else:
+        strength, age, matched = paper_strength(tests)
     if not isinstance(matched,bool):
         raise ValueError('Strength confirmation must be boolean')
     index=None; reason='Enter the composition-matched 28-day compressive strength.'
@@ -503,6 +614,11 @@ def calculate_recipe(payload, get_material):
             reason='Confirm that strength matches this route, composition, replacement level and specimen class.'
         else:
             index=total/strength;reason='Within-specimen-class screening only; not proof of performance equivalence.'
+    performance = dict(index_kg_co2e_m3_mpa=index, strength_mpa=strength, age_days=age, note=reason)
+    if tests is None:
+        performance['durability_tests'] = durability_tests
+    else:
+        performance['tests'] = indexed_tests(tests, total)
     reference=None
     reference_code=payload.get('reference_concrete_code')
     if reference_code not in (None, ''):
@@ -530,7 +646,9 @@ def calculate_recipe(payload, get_material):
                                  if source['age_days']==28 else
                                  'Reference test age is not stated; the MPa class match is nominal.'),
                        boundary_note='The reference is an ecoinvent concrete production activity per 1 m³; its upstream boundary may differ from the entered recipe.')
-    warnings=['SCM delivery is controlled in this recipe and counted once, separately from SCM production. Recorded waste-to-processing transport stays in the SCM ingredient.',
+    warnings=[('SCM delivery is included once in this recipe.' if delivery['included'] else
+               'SCM delivery is excluded from this recipe.')
+              + ' Any inbound transport recorded in the saved SCM remains in the SCM ingredient.',
               'Delivery of other ingredients, unlisted admixtures, curing/use-stage and end-of-life burdens are excluded.',
               'Default densities are conversion assumptions. Replace them with measured values where available.']
     if mode=='foam':
@@ -552,6 +670,11 @@ def calculate_recipe(payload, get_material):
         water_binder_ratio=masses['water']/binder_mass,
         scm_replacement_fraction=masses['scm']/binder_mass,
         ingredients=rows,scm_transport=delivery,preparation=prep,
+        scm_boundary_record=(copy.deepcopy(item['snapshot']['boundary_record']) if item else None),
+        scm_carbon_accounting=(copy.deepcopy(item['snapshot'].get('carbon_accounting')) if item else None),
+        scm_carbon_accounting_version=(item['snapshot'].get('carbon_accounting_version') if item else None),
+        scm_co2_source=(item['snapshot'].get('co2_source') if item else None),
+        scm_co2_source_label=(item['snapshot'].get('co2_source_label') if item else None),
         gwp_kg_co2e_m3=total,gwp_kg_co2e_batch=total*volume,
-        performance=dict(index_kg_co2e_m3_mpa=index,strength_mpa=strength,age_days=age,note=reason),
+        performance=performance,
         recycled_route=recycled, reference_concrete=reference, warnings=warnings)

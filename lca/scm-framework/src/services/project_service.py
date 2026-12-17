@@ -3,6 +3,7 @@ from math import isfinite
 import json
 
 from src.contracts import SUPPORTED_PRODUCT_TYPES
+from src.boundary import validate_material_boundary
 from src.recipes.model_contract import require_current_processes, require_current_settings
 from src.recipes.co2_sources import SOURCES as CO2_SOURCES
 
@@ -15,6 +16,10 @@ def validate_project_payload(payload: dict[str, Any]) -> tuple[bool, str]:
 
     if not isinstance(material, dict) or not isinstance(processes, list):
         return False, "Material must be an object and processes must be a list."
+    try:
+        validate_material_boundary(material, required=False)
+    except ValueError as exc:
+        return False, str(exc)
     settings = payload.get('lca_settings', {})
     if not isinstance(settings, dict):
         return False, 'LCA settings must be an object.'

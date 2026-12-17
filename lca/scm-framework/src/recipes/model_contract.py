@@ -7,7 +7,8 @@ from src.calculation.process_settings.carbonation import (
     INPUT_DEFAULTS_VERSION,
 )
 from .co2_sources import SOURCES as CO2_SOURCES
-from .electricity_scenarios import ENERGY_SCENARIO_VERSION, SCENARIOS
+from .electricity_scenarios import ENERGY_SCENARIO_VERSION, LEGACY_ENERGY_VERSION, SCENARIOS
+from .carbon_accounting import normalize_carbon_accounting
 
 
 class IncompatibleModelError(ValueError):
@@ -17,7 +18,7 @@ class IncompatibleModelError(ValueError):
 def require_current_settings(settings, *, label='Route'):
     if not isinstance(settings, dict):
         raise IncompatibleModelError(f'Incompatible {label.lower()}: current LCA settings are required.')
-    if (settings.get('energy_scenario_version') != ENERGY_SCENARIO_VERSION
+    if (settings.get('energy_scenario_version') not in (ENERGY_SCENARIO_VERSION, LEGACY_ENERGY_VERSION)
             or settings.get('input_defaults_version') != INPUT_DEFAULTS_VERSION):
         raise IncompatibleModelError(
             f'Incompatible {label.lower()}: the current paired-energy '
@@ -26,6 +27,11 @@ def require_current_settings(settings, *, label='Route'):
         raise IncompatibleModelError(f'Incompatible {label.lower()}: a supplied CO2 factor is unsupported; choose C0, C1 or C2.')
     if settings.get('co2_source', 'C0') not in CO2_SOURCES:
         raise IncompatibleModelError(f'Incompatible {label.lower()}: choose C0, C1 or C2 as the CO2 source.')
+    normalize_carbon_accounting(settings)
+    if 'wastewater_code' in settings and (
+            not isinstance(settings['wastewater_code'], str)
+            or not settings['wastewater_code'].strip()):
+        raise IncompatibleModelError(f'Incompatible {label.lower()}: choose a wastewater activity code.')
     if (settings.get('electricity_scenario', 'E0') not in SCENARIOS
             or any(key in settings for key in
                    ('electricity_code', 'heat_code', 'electricity_source', 'heat_source', 'heat_market'))):

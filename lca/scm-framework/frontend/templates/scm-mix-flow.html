@@ -2,4 +2,6 @@
   <a href="/" class="workflow-stage{% if workflow_stage == 'scm' %} current{% endif %}"{% if workflow_stage == 'scm' %} aria-current="step"{% endif %}><strong>Level 1: Build SCM material</strong></a>
   <span class="workflow-transfer" aria-hidden="true">→</span>
   <a href="/recipes" class="workflow-stage{% if workflow_stage == 'mix' %} current{% endif %}"{% if workflow_stage == 'mix' %} aria-current="step"{% endif %}><strong>Level 2: Build a mix</strong></a>
+  <span class="workflow-transfer" aria-hidden="true">→</span>
+  <a href="/compare" class="workflow-stage{% if workflow_stage == 'compare' %} current{% endif %}"{% if workflow_stage == 'compare' %} aria-current="step"{% endif %}><strong>Level 3: Compare mixes</strong></a>
 </nav>

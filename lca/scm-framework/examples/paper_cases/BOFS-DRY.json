@@ -1,0 +1,707 @@
+{
+  "case_schema_version": "1.2",
+  "case_id": "BOFS-DRY",
+  "title": "Basic oxygen furnace slag: dry carbonation at 300 kg dry feed per cubic metre chamber",
+  "scope": {
+    "declared_unit": "1 kg dry carbonated BOFS product, including retained CO2",
+    "statement": "Supplier-ground BOFS powder (<75 µm) undergoes dry carbonation in a 10 m³ chamber at 300 kg dry feed/m³. Uptake is 4.91% of dry feed after 672 h.",
+    "allocation_note": "There is no coproduct allocation. The dry product mass includes retained CO2. Exchanges refer to 1 kg of dry product.",
+    "included": [
+      "Chamber control electricity",
+      "Utilization-stage CO2 make-up and unrecovered CO2",
+      "Time-dependent carbonation-factory infrastructure",
+      "C0 capture/conditioning inventory and common freight when licensed LCIA is requested",
+      "Single credit for avoided emissions at the CO2 source under C0"
+    ],
+    "excluded": [
+      "Slag-production burden and transport to the carbonation plant",
+      "Grinding of the supplied BOFS powder before system entry",
+      "Concrete application and end-of-life",
+      "Additional phase, temperature or pressure matching between C0 supply and the chamber"
+    ],
+    "interpretation": "The measured uptake applies at the assumed chamber loading and residence time.",
+    "material_at_entry": {
+      "description": "Supplier-ground basic oxygen furnace slag powder",
+      "particle_size": "<75 µm",
+      "moisture": "Not reported"
+    }
+  },
+  "software": {
+    "repository": "https://github.com/Donglinnnn/SPP-2436",
+    "tested_commit": "f3866dba78b91218bae5ae8eadc2f42039dee1bf",
+    "existing_tag": "v1",
+    "source_manifest": "framework_source_manifest.json",
+    "entrypoint": "src.calculation.run_calculation",
+    "python": ">=3.10"
+  },
+  "request": {
+    "product_type": "SCM",
+    "pathway_name": "BOFS-DRY",
+    "reference_product": "Dry carbonated BOFS",
+    "system_boundary": "Supplier-ground BOFS powder (<75 µm) undergoes dry carbonation in a 10 m³ chamber at 300 kg dry feed/m³. Uptake is 4.91% of dry feed after 672 h.",
+    "functional_unit_kg": 1.0,
+    "material": {
+      "material_type": "Basic oxygen furnace slag",
+      "material_name": "BOFS-DRY",
+      "location": "DE background scenario",
+      "feedstock_burden_rule": "excluded waste burden",
+      "entry_state": "Supplier-provided ground BOFS powder.",
+      "pre_entry_processing": "Supplier-side grinding is outside the modelled carbonation-stage boundary.",
+      "material_form": "powder",
+      "particle_size": "<75 μm",
+      "boundary_source": "Material description: Ma et al. (2021), Sections 2.1 and 3.3. Exclusion of supplier-side grinding: modelling choice in this study.",
+      "moisture_condition": "Not reported"
+    },
+    "flow_chart": [
+      "Carbonation"
+    ],
+    "lca_settings": {
+      "energy_scenario_version": "paired-energy-2026-10-v2",
+      "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+      "electricity_scenario": "E0",
+      "transport": {
+        "waste_to_process": {
+          "enabled": false,
+          "moisture_percent": 0
+        }
+      },
+      "co2_source": "C0",
+      "carbon_accounting": {
+        "mode": "source_avoided_once",
+        "credit_owner": "this_route",
+        "counterfactual": "source_release_without_capture",
+        "source_product_accounting": "reference_emissions_unchanged",
+        "supply_credit": "not_included"
+      }
+    },
+    "processes": [
+      {
+        "process_name": "Carbonation",
+        "process_order": 1,
+        "parameters": [
+          {
+            "parameter_code": "carbonation_model",
+            "value": "general_operating_v2",
+            "unit": "",
+            "provenance": "LIT",
+            "source_note": "Public v1 general carbonation operating-conditions adapter."
+          },
+          {
+            "parameter_code": "co2_uptake_kg",
+            "value": 0.0491,
+            "unit": "kg/kg solid",
+            "provenance": "EXP",
+            "source_note": "MA2021, Section 3.1.2 and Fig. 9b. The 28-day uptake is 4.91% of the dry feed mass."
+          },
+          {
+            "parameter_code": "t_reaction_h",
+            "value": 672.0,
+            "unit": "h",
+            "provenance": "EXP/DER",
+            "source_note": "MA2021: 28 days * 24 h/day."
+          },
+          {
+            "parameter_code": "condition_inputs",
+            "value": {
+              "water_mode": "dry",
+              "heat_up": false,
+              "pressurize": false,
+              "gas_mode": "chamber",
+              "chamber_volume_m3": 10.0,
+              "chamber_co2_concentration_vol_pct": 20.0,
+              "separation": false,
+              "drying": false,
+              "batch_loading_volume_basis": "total_reactor",
+              "background_overrides": {
+                "t0_C": 20.0,
+                "reactor_volume_m3": 10.0,
+                "solid_density_kg_per_m3": 2600.0,
+                "co2_loss_fraction": 0.1,
+                "chamber_loading_kg_per_m3": 300.0,
+                "chamber_control_kwh_per_m3_h": 0.1,
+                "carbonation_factory_unit_per_kg_product_h": 4.029e-13,
+                "reaction_heat_utilization_factor": 0.0,
+                "reaction_heat_kj_per_mol_co2": 0.0,
+                "reaction_heat_credit_kj": 0.0
+              }
+            },
+            "unit": "",
+            "provenance": "EXP/ASM",
+            "source_note": "Operating switches and numeric assumptions are documented in operating_inputs."
+          }
+        ]
+      }
+    ]
+  },
+  "operating_inputs": {
+    "temperature_C": {
+      "value": 20,
+      "unit": "degC",
+      "provenance": "EXP",
+      "source_note": "MA2021 via CASE_SCRIPT: 20 +/- 1 degC; no deliberate heating."
+    },
+    "chamber_volume_m3": {
+      "value": 10,
+      "unit": "m3",
+      "provenance": "ASM",
+      "source_note": "CASE_SCRIPT chamber scenario."
+    },
+    "chamber_loading_kg_per_m3": {
+      "value": 300,
+      "unit": "kg dry feed/m3 nominal chamber",
+      "provenance": "ASM",
+      "source_note": "SI A, S1.3 and S2.1. Assumed dry-feed loading per nominal chamber volume."
+    },
+    "chamber_control_kwh_per_m3_h": {
+      "value": 0.1,
+      "unit": "kWh/(m3 h)",
+      "provenance": "ASM",
+      "source_note": "SI A, S1.3 and S2.1. Assumed electricity intensity for chamber control."
+    },
+    "co2_loss_fraction": {
+      "value": 0.1,
+      "unit": "kg lost CO2/kg external make-up CO2",
+      "provenance": "ASM",
+      "source_note": "CASE_SCRIPT common utilization-stage loss assumption."
+    },
+    "carbonation_factory_unit_per_kg_product_h": {
+      "value": 4.029e-13,
+      "unit": "unit/(kg dry product h)",
+      "provenance": "LIT/ASM",
+      "source_note": "SI S1.3; finalized EQUIPMENT_UPDATE."
+    },
+    "solid_density_kg_per_m3": {
+      "value": 2600,
+      "unit": "kg/m3",
+      "provenance": "ASM",
+      "source_note": "General-model geometry default; chamber energy uses nominal dry-feed loading."
+    },
+    "co2_concentration_vol_pct": {
+      "value": 20,
+      "unit": "vol %",
+      "provenance": "EXP",
+      "source_note": "MA2021; recorded condition only, not used to predict uptake or chamber duty."
+    },
+    "reaction_heat_utilization_factor": {
+      "value": 0,
+      "unit": "fraction",
+      "provenance": "ASM",
+      "source_note": "No heating/drying operation and no reaction-heat credit in the dry chamber scenario."
+    },
+    "reaction_heat_kj_per_mol_co2": {
+      "value": 0,
+      "unit": "kJ/mol CO2",
+      "provenance": "ASM",
+      "source_note": "Inactive thermal channel explicitly set to zero."
+    },
+    "reaction_heat_credit_kj": {
+      "value": 0,
+      "unit": "kJ/kg dry feed",
+      "provenance": "ASM",
+      "source_note": "Inactive thermal channel explicitly set to zero."
+    }
+  },
+  "reported_lab_conditions": {
+    "dry_feed_mass": {
+      "value": 0.6,
+      "unit": "kg",
+      "provenance": "EXP",
+      "source_note": "MA2021 via CASE_SCRIPT; lab mass is a descriptor and does not set the modeled chamber batch."
+    },
+    "relative_humidity": {
+      "value": 65,
+      "unit": "%",
+      "provenance": "EXP",
+      "source_note": "65 +/- 2%; recorded condition, not a water-demand model."
+    },
+    "maximum_particle_size": {
+      "value": 75,
+      "unit": "um",
+      "provenance": "EXP",
+      "source_note": "MA2021 via CASE_SCRIPT."
+    },
+    "carbonation_degree": {
+      "value": 0.167,
+      "unit": "fraction",
+      "provenance": "EXP",
+      "source_note": "Reported dry-route descriptor; uptake remains the supplied 0.0491 kg/kg feed."
+    },
+    "product_phase": "aragonite"
+  },
+  "numerical_derivations": [
+    {
+      "quantity": "reaction_time_h",
+      "numerical_expression": "28 * 24",
+      "value": 672,
+      "unit": "h",
+      "source": "MA2021; CASE_SCRIPT"
+    },
+    {
+      "quantity": "product_mass_per_kg_dry_feed",
+      "numerical_expression": "1 + 0.0491",
+      "value": 1.0491,
+      "unit": "kg dry product/kg dry feed",
+      "source": "Retained CO2 mass is included in dry product; no solid loss."
+    },
+    {
+      "quantity": "initial_feed_required_kg",
+      "numerical_expression": "1 / (1 + 0.0491)",
+      "value": 0.9531979792202842,
+      "unit": "kg dry feed/kg dry product",
+      "source": "Dry-product normalization"
+    },
+    {
+      "quantity": "chamber_batch_kg_dry_feed",
+      "numerical_expression": "10 * 300",
+      "value": 3000,
+      "unit": "kg dry feed/batch",
+      "source": "SI A, S1.3 and S2.1. Calculated from chamber volume and dry-feed loading."
+    },
+    {
+      "quantity": "chamber_batch_kg_dry_product",
+      "numerical_expression": "3000 * (1 + 0.0491)",
+      "value": 3147.2999999999997,
+      "unit": "kg dry product/batch",
+      "source": "Mass balance"
+    },
+    {
+      "quantity": "chamber_electricity_kwh_per_batch",
+      "numerical_expression": "0.1 * 10 * 672",
+      "value": 672,
+      "unit": "kWh/batch",
+      "source": "Nominal chamber volume * control intensity * residence time"
+    },
+    {
+      "quantity": "chamber_electricity_kwh_per_kg_dry_feed",
+      "numerical_expression": "0.1 * 10 * 672 / 3000",
+      "value": 0.224,
+      "unit": "kWh/kg dry feed",
+      "source": "SI A, S1.3 and S2.1. Calculated from chamber electricity intensity, treatment time and dry-feed loading."
+    },
+    {
+      "quantity": "chamber_electricity_kwh_per_kg_dry_product",
+      "numerical_expression": "0.224 / (1 + 0.0491)",
+      "value": 0.21351634734534364,
+      "unit": "kWh/kg dry product",
+      "source": "Dry-product normalization"
+    },
+    {
+      "quantity": "co2_makeup_per_kg_dry_feed",
+      "numerical_expression": "0.0491 / (1 - 0.10)",
+      "value": 0.05455555555555555,
+      "unit": "kg CO2/kg dry feed",
+      "source": "Utilization-stage loss fraction applies to external make-up."
+    },
+    {
+      "quantity": "co2_makeup_per_kg_dry_product",
+      "numerical_expression": "0.05455555555555555 / 1.0491",
+      "value": 0.052002245310795496,
+      "unit": "kg CO2/kg dry product",
+      "source": "SI S1.3. Fresh supply M per kg dry product."
+    },
+    {
+      "quantity": "co2_loss_per_kg_dry_product",
+      "numerical_expression": "(0.05455555555555555 - 0.0491) / 1.0491",
+      "value": 0.005200224531079548,
+      "unit": "kg CO2/kg dry product",
+      "source": "SI S1.3. Unrecovered CO2 V emitted to air."
+    },
+    {
+      "quantity": "co2_retained_per_kg_dry_product",
+      "numerical_expression": "0.0491 / 1.0491",
+      "value": 0.04680202077971595,
+      "unit": "kg CO2/kg dry product",
+      "source": "SI S1.3. Retained mass U in the dry product."
+    },
+    {
+      "quantity": "carbonation_factory_unit_per_kg_dry_product",
+      "numerical_expression": "4.029e-13 * 672",
+      "value": 2.707488e-10,
+      "unit": "unit/kg dry product",
+      "source": "SI S1.3; coefficient is already per product mass, with no second normalization."
+    },
+    {
+      "quantity": "co2_supply_factor",
+      "expression": "capture_and_conditioning + common_freight",
+      "unit": "kg CO2-eq/kg supplied CO2",
+      "source": "C0 inventory plus common freight; no capture credit."
+    },
+    {
+      "quantity": "supply_and_process_gwp",
+      "numerical_expression": "co2_supply + gas_handling + equipment",
+      "value": 0.1253956733175774,
+      "unit": "kg CO2-eq/kg dry product",
+      "source": "FIGURE4. Supply and processing contributions (B) before the direct emission and the source credit."
+    },
+    {
+      "quantity": "paper_gwp",
+      "numerical_expression": "0.1253956733175774 + 0.005200224531079548 - 0.052002245310795496",
+      "value": 0.07859365253786145,
+      "unit": "kg CO2-eq/kg dry product",
+      "source": "SI S1.3 and FIGURE4. B + V − M with a CO2 characterization factor of 1 kg CO2-eq/kg CO2."
+    }
+  ],
+  "background": {
+    "required_for_gwp": true,
+    "database": "ecoinvent-3.12-cutoff",
+    "method": [
+      "ecoinvent-3.12",
+      "EF v3.1 no LT",
+      "climate change no LT",
+      "global warming potential (GWP100) no LT"
+    ],
+    "providers": [
+      {
+        "key": "electricity",
+        "code": "2bf03d6f26170fb34a9a28a44375518f",
+        "name": "market for electricity, medium voltage",
+        "location": "DE",
+        "unit": "kilowatt hour",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "carbonation_factory",
+        "code": "8c36c8bcd248e0ae7c2f66c53bc51254",
+        "name": "market for concrete mixing factory",
+        "location": "GLO",
+        "unit": "unit",
+        "database": "ecoinvent-3.12-cutoff"
+      }
+    ],
+    "flow_provider_map": {
+      "electricity_kwh": "electricity",
+      "carbonation_factory_unit": "carbonation_factory"
+    },
+    "precision_rule": {
+      "electricity_precision": {
+        "decimal_places": 6,
+        "method": "truncate"
+      }
+    },
+    "foreground_biosphere": [
+      {
+        "flow": "co2_emitted_kg",
+        "amount_multiplier": 1,
+        "source_note": "Unrecovered CO2 released to air during carbonation (+V).",
+        "database": "ecoinvent-3.12-biosphere",
+        "code": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "categories": [
+          "air"
+        ],
+        "unit": "kilogram"
+      },
+      {
+        "flow": "co2_source_credit",
+        "amount_multiplier": -1,
+        "source_note": "Avoided CO2 emissions at the industrial source (−M). The SCM route receives the credit once for the external make-up quantity.",
+        "database": "ecoinvent-3.12-biosphere",
+        "code": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "categories": [
+          "air"
+        ],
+        "unit": "kilogram",
+        "basis_flow": "co2_makeup_kg"
+      }
+    ],
+    "excluded_from_characterization": [
+      "co2_makeup_loss_kg",
+      "co2_stored_kg"
+    ],
+    "alias_note": "co2_makeup_loss_kg and co2_emitted_kg are the same physical loss. Characterize only co2_emitted_kg.",
+    "co2_supply": {
+      "id": "C0",
+      "basis_flow": "co2_makeup_kg",
+      "reference_amount": 1,
+      "reference_unit": "kilogram",
+      "reference_product": "captured and conditioned CO2 with common freight proxy",
+      "technosphere": [
+        {
+          "database": "ecoinvent-3.12-cutoff",
+          "code": "4c4c0d56d6c88dd23c6fdf267b1a1f14",
+          "name": "market group for electricity, low voltage",
+          "unit": "kilowatt hour",
+          "amount": 0.148443,
+          "location": "RER",
+          "reference_product": "electricity, low voltage",
+          "reference_production": 1
+        },
+        {
+          "database": "ecoinvent-3.12-cutoff",
+          "code": "eda02fda34ab477c467e7913b32b7649",
+          "name": "market for heat, district or industrial, natural gas",
+          "unit": "megajoule",
+          "amount": 3.65,
+          "location": "Europe without Switzerland",
+          "reference_product": "heat, district or industrial, natural gas",
+          "reference_production": 1
+        },
+        {
+          "database": "ecoinvent-3.12-cutoff",
+          "code": "f7b4f3e3dc7cb45ab6ca447030a4b10f",
+          "name": "market for monoethanolamine",
+          "unit": "kilogram",
+          "amount": 0.0014,
+          "location": "GLO",
+          "reference_product": "monoethanolamine",
+          "reference_production": 1
+        },
+        {
+          "database": "ecoinvent-3.12-cutoff",
+          "code": "7525bc2877b280a42663999cd025cf0c",
+          "name": "market for sodium hydroxide, without water, in 50% solution state",
+          "unit": "kilogram",
+          "amount": 0.00053593,
+          "location": "RER",
+          "reference_product": "sodium hydroxide, without water, in 50% solution state",
+          "reference_production": 1
+        },
+        {
+          "database": "ecoinvent-3.12-cutoff",
+          "code": "40849052439a60875a06ad9a52a4a81e",
+          "name": "market group for tap water",
+          "unit": "kilogram",
+          "amount": 0.473,
+          "location": "GLO",
+          "reference_product": "tap water",
+          "reference_production": 1
+        },
+        {
+          "database": "ecoinvent-3.12-cutoff",
+          "code": "479d3911f6ccf78f6d7028f55a6de422",
+          "name": "treatment of spent solvent mixture, hazardous waste incineration",
+          "unit": "kilogram",
+          "amount": -0.00136395,
+          "location": "Europe without Switzerland",
+          "reference_product": "spent solvent mixture",
+          "reference_production": -1,
+          "source_note": "Negative waste-reference production and negative demand yield a positive treatment burden; physical treatment quantity is 0.00136395 kg."
+        }
+      ],
+      "common_freight": {
+        "source_activity": {
+          "code": "a4a33fc8d73f38403ab232ef7c219733",
+          "name": "market for carbon dioxide, liquid",
+          "location": "RER",
+          "unit": "kilogram",
+          "database": "ecoinvent-3.12-cutoff"
+        },
+        "exchanges": [
+          {
+            "database": "ecoinvent-3.12-cutoff",
+            "code": "dd736ab7d965646d04b091ae5fa68d97",
+            "name": "market for transport, freight, lorry, unspecified",
+            "location": "RER",
+            "unit": "ton kilometer"
+          },
+          {
+            "database": "ecoinvent-3.12-cutoff",
+            "code": "213c19ca9fd531a2cb7f672d6f4218c1",
+            "name": "market group for transport, freight, train, fleet average",
+            "location": "RER",
+            "unit": "ton kilometer"
+          }
+        ]
+      },
+      "biosphere": [
+        {
+          "database": "ecoinvent-3.12-biosphere",
+          "code": "9f550c00-0f0f-45e7-a29c-a450752d4c7a",
+          "name": "Monoethanolamine",
+          "unit": "kilogram",
+          "amount": 4.54044e-05,
+          "categories": [
+            "air"
+          ],
+          "source_note": "No explicit CF in the selected climate method; zero applies only to this indicator."
+        },
+        {
+          "database": "ecoinvent-3.12-biosphere",
+          "code": "075e433b-4be4-448e-9510-9a5029c1ce94",
+          "name": "Water",
+          "unit": "cubic meter",
+          "amount": 0.000473,
+          "categories": [
+            "air"
+          ],
+          "source_note": "No explicit CF in the selected climate method; zero applies only to this indicator."
+        }
+      ],
+      "inventory_note": "Adopted inventory per kg CO2: 0.148443 kWh aggregate electricity and 3.65 MJ delivered heat; all exchanges are listed above.",
+      "boundary_note": "Capture, conditioning and freight enter C0 once. The SCM route accounts for the source credit separately. The NaOH amount refers to dry solute.",
+      "source": "C0_ADOPTED; C0_INVENTORY; COMMON_FREIGHT"
+    },
+    "carbon_accounting": {
+      "mode": "source_avoided_once",
+      "credit_owner": "this_route",
+      "counterfactual": "source_release_without_capture",
+      "source_product_accounting": "reference_emissions_unchanged",
+      "supply_credit": "not_included"
+    },
+    "energy_scenario": "E0",
+    "note": "Under C0, the cement kiln would release the supplied CO2 without capture. The source product retains its reference emissions. The supply inventory includes capture, conditioning and freight. Retained CO2 (U) enters the product mass balance only. M = U + V.",
+    "delivery_scenario": "F0",
+    "local_gwp_contributions": [
+      "gas_handling",
+      "equipment",
+      "co2_supply"
+    ]
+  },
+  "expected": {
+    "foreground": {
+      "basis": "requested_final_dry_product",
+      "allocated_totals": {
+        "electricity_kwh": {
+          "value": 0.21351634734534364,
+          "unit": "kWh"
+        },
+        "carbonation_factory_unit": {
+          "value": 2.707488e-10,
+          "unit": "unit"
+        },
+        "co2_stored_kg": {
+          "value": 0.04680202077971595,
+          "unit": "kg"
+        },
+        "co2_makeup_kg": {
+          "value": 0.052002245310795496,
+          "unit": "kg"
+        },
+        "co2_makeup_loss_kg": {
+          "value": 0.005200224531079548,
+          "unit": "kg"
+        },
+        "co2_emitted_kg": {
+          "value": 0.005200224531079548,
+          "unit": "kg"
+        }
+      },
+      "initial_feed_required_kg": 0.9531979792202842,
+      "process_electricity_kwh": {
+        "Carbonation": 0.21351634734534364
+      },
+      "exchanges": [
+        {
+          "operation": "Route entry",
+          "flow": "Dry feed",
+          "flow_key": "initial_feed_required_kg",
+          "amount": 0.9531979792202842,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "P4 Chamber control",
+          "flow": "Electricity",
+          "flow_key": "electricity_kwh",
+          "amount": 0.21351634734534364,
+          "unit": "kWh",
+          "role": "Input"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "Fresh CO₂ supply",
+          "flow_key": "co2_makeup_kg",
+          "amount": 0.052002245310795496,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "Factory use",
+          "flow_key": "carbonation_factory_unit",
+          "amount": 2.707488e-10,
+          "unit": "unit",
+          "role": "Input"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "Unrecovered CO₂",
+          "flow_key": "co2_emitted_kg",
+          "amount": 0.005200224531079545,
+          "unit": "kg",
+          "role": "Emission"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "CO₂ retained in product",
+          "flow_key": "co2_stored_kg",
+          "amount": 0.04680202077971595,
+          "unit": "kg",
+          "role": "Retention"
+        },
+        {
+          "operation": "Route exit",
+          "flow": "Carbonated BOFS powder",
+          "flow_key": "functional_unit_kg",
+          "amount": 1,
+          "unit": "kg",
+          "role": "Product"
+        }
+      ]
+    },
+    "gwp_kg_co2e_per_kg": 0.07859365253786145,
+    "gwp_contributions": {
+      "unrecovered_co2": 0.005200224531079548,
+      "co2_source_credit": -0.052002245310795496
+    },
+    "gwp_source": "FIGURE4. Production GWP under E0, C0 and F0, in kg CO2-eq per kg dry product.",
+    "derived_intermediates": {
+      "product_mass_per_kg_dry_feed": 1.0491,
+      "chamber_batch_kg_dry_feed": 3000.0,
+      "chamber_batch_kg_dry_product": 3147.2999999999997,
+      "chamber_electricity_kwh_per_batch": 672.0,
+      "chamber_electricity_kwh_per_kg_dry_feed": 0.224,
+      "co2_makeup_per_kg_dry_feed": 0.05455555555555555,
+      "carbonation_factory_unit_per_kg_dry_product": 2.707488e-10
+    }
+  },
+  "sources": {
+    "MA2021": {
+      "citation": "Ma, M., Mehdizadeh, H., Guo, M.-Z., and Ling, T.-C. (2021). Effect of direct carbonation routes of basic oxygen furnace slag (BOFS) on strength and hydration of blended cement paste. Construction and Building Materials 304, 124628.",
+      "doi": "10.1016/j.conbuildmat.2021.124628",
+      "locations": "Dry-carbonation conditions and uptake; adopted values are transcribed in CASE_SCRIPT."
+    },
+    "CASE_SCRIPT": {
+      "file": "case_CarbonNEW_bofs_aqueous_carbonation.py",
+      "locations": "BOFS laboratory conditions. The model uses the nominal loading specified in SI A, S2.1."
+    },
+    "FIGURE4": {
+      "file": "production_contributions.csv",
+      "note": "Figure 4 production baseline for E0, C0 and F0. The calculation uses one credit for avoided emissions at the CO2 source."
+    },
+    "SI": {
+      "locations": "S1.3 Carbonation, S2.1 Model inputs, S2.2 GWP contributions and S3.6 CO2 supply."
+    },
+    "EQUIPMENT_UPDATE": {
+      "file": "equipment_factors.json",
+      "note": "Final carbonation factory coefficient and exact provider."
+    },
+    "C0_ADOPTED": {
+      "file": "co2_supply_scenarios.json",
+      "inventory_factors": "co2_c2_lcia_20260922/results.json",
+      "note": "Capture and conditioning quantities are listed above. The archived folder name C2 predates the final C0 label."
+    },
+    "C0_INVENTORY": {
+      "url": "https://github.com/polca/premise/blob/dee15b97752e54aa490c4f93efc79bcd163cba9a/premise/data/additional_inventories/lci-carbon-capture.xlsx",
+      "locations": "DAC!A526:H547",
+      "references": [
+        "10.1016/j.jclepro.2024.141884",
+        "10.5281/zenodo.2597091"
+      ],
+      "adaptations": "Delivered heat 3.65 MJ = 3.76 - 0.11, rather than original 4.0555556 MJ; no second boiler-efficiency division. Retain standalone CPU electricity, omit the combined downstream compression/transport/storage service. Regionalize the NaOH provider from GLO to RER. Adopt the explicit rounded exchange amounts in C0_ADOPTED."
+    },
+    "COMMON_FREIGHT": {
+      "file": "co2_common_transport_20260922/results.json",
+      "note": "Road and rail freight per kg supplied CO2 are read from the local RER liquid CO2 market and counted once."
+    }
+  },
+  "provenance_legend": {
+    "EXP": "Experimental data",
+    "DER": "Derived value",
+    "LIT": "Literature data or model",
+    "DB": "Database reference",
+    "ASM": "Assumption or adopted proxy"
+  },
+  "unit_note": "m3 = cubic metre; um = micrometre; kg dry feed and kg dry product are distinct bases. Empty API units indicate categorical/JSON fields. All expected foreground quantities are for the 1 kg requested final dry product."
+}

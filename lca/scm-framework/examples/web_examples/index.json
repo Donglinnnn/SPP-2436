@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "studies": [
+    {
+      "panel": "a",
+      "study": "Real et al. (2020)",
+      "specimen": "Paste",
+      "reference": {
+        "code": "RC-PC1",
+        "recipe_id": "4f4d4e76-cad2-4306-a42d-15efcee7e46c",
+        "strength": 26.5,
+        "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. 1 kg binder at w/b = 0.72. PC1 density from Table 1."
+      },
+      "alternatives": [
+        {
+          "code": "RC-T650",
+          "recipe_id": "424e1ab1-ab96-4931-b69c-90dff5ec14cb",
+          "strength": 19.2,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. 1 kg binder at w/b = 0.72. Sole binder P650. Powder density ≈3040 kg/m³ from Fig. 2.",
+          "project_id": 14,
+          "scm_case": "RC-T650",
+          "scm_item_id": "f0ad91e8-18b0-45aa-91f5-a4db4405643d"
+        }
+      ]
+    },
+    {
+      "panel": "b",
+      "study": "Ma et al. (2021)",
+      "specimen": "Paste",
+      "reference": {
+        "code": "BOFS-PC",
+        "recipe_id": "66904a42-bb75-41c6-8b9f-59611d86ecb8",
+        "strength": 83.0,
+        "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Normalized to 1 kg binder at w/b = 0.35. P.I 42.5 control."
+      },
+      "alternatives": [
+        {
+          "code": "BOFS-AQU",
+          "recipe_id": "2c17bd3e-c4cb-479f-b315-957d2a942bc3",
+          "strength": 63.6,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Normalized to 1 kg binder at w/b = 0.35. 30% replacement by mass. Raw BOFS density (3400 kg/m³) used as a proxy for carbonated powder.",
+          "project_id": 15,
+          "scm_case": "BOFS-AQU",
+          "scm_item_id": "6d72be80-954f-435e-b9b9-b78218febc45"
+        },
+        {
+          "code": "BOFS-DRY",
+          "recipe_id": "c33928b5-a12d-4b4d-82c1-172e19a9ec10",
+          "strength": 64.5,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Normalized to 1 kg binder at w/b = 0.35. 30% replacement by mass. Raw BOFS density (3400 kg/m³) used as a proxy for carbonated powder.",
+          "project_id": 16,
+          "scm_case": "BOFS-DRY",
+          "scm_item_id": "f584cb8d-57bf-48a3-9445-4a33793d25b7"
+        }
+      ]
+    },
+    {
+      "panel": "c",
+      "study": "Baggio et al. (2024)",
+      "specimen": "Mortar",
+      "reference": {
+        "code": "CDWP-PC",
+        "recipe_id": "0f743043-ffed-4773-863d-48015d1819dd",
+        "strength": 26.2,
+        "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Batch reconstructed from NBR 5752:2014, Table 1. Superplasticizer dosage unavailable and excluded from the inventory. Shared CP II F 32 control."
+      },
+      "alternatives": [
+        {
+          "code": "CDWP-T600",
+          "recipe_id": "3680d0a5-2d97-4917-b522-0390506b62df",
+          "strength": 22.78,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Batch reconstructed from NBR 5752:2014, Table 1. Superplasticizer dosage unavailable and excluded from the inventory. 25% replacement by mass. Powder density from Table 4 for 5 h of milling.",
+          "project_id": 17,
+          "scm_case": "CDWP-T600",
+          "scm_item_id": "d2a0c634-521a-4f2a-b645-d2da9e5c21da"
+        },
+        {
+          "code": "CDWP-T700",
+          "recipe_id": "aac4c697-b231-4cf6-a63e-a885625f2da0",
+          "strength": 24.95,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Batch reconstructed from NBR 5752:2014, Table 1. Superplasticizer dosage unavailable and excluded from the inventory. 25% replacement by mass. Powder density from Table 4 for 5 h of milling.",
+          "project_id": 18,
+          "scm_case": "CDWP-T700",
+          "scm_item_id": "8e35c563-7969-4b21-8f0c-e4027a36835b"
+        },
+        {
+          "code": "CDWP-T800",
+          "recipe_id": "faa02b87-f099-4200-8d8d-4794eb1498cc",
+          "strength": 25.4,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Batch reconstructed from NBR 5752:2014, Table 1. Superplasticizer dosage unavailable and excluded from the inventory. 25% replacement by mass. Powder density from Table 4 for 5 h of milling.",
+          "project_id": 19,
+          "scm_case": "CDWP-T800",
+          "scm_item_id": "398d6175-e109-4243-be6d-ded11490a3f9"
+        }
+      ]
+    },
+    {
+      "panel": "d",
+      "study": "Meng et al. (2026)",
+      "specimen": "Mortar",
+      "reference": {
+        "code": "CSS-PC",
+        "recipe_id": "2eceb3e1-2827-4618-b1a8-3315c2c2e1d7",
+        "strength": 50.2,
+        "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Assumed sand-to-binder ratio 3 and w/b = 0.50 on a 1 kg binder basis. Pure cement control."
+      },
+      "alternatives": [
+        {
+          "code": "CSS-PWC",
+          "recipe_id": "4b9613ef-76bc-4b7c-83bc-6f4aacb50c90",
+          "strength": 49.3466,
+          "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Assumed sand-to-binder ratio 3 and w/b = 0.50 on a 1 kg binder basis. 30% replacement by mass. Assumed CSS density 3000 kg/m³.",
+          "project_id": 20,
+          "scm_case": "CSS-PWC",
+          "scm_item_id": "063da0b8-1cdd-46cb-a39b-eea470d1a819"
+        }
+      ]
+    },
+    {
+      "panel": "e",
+      "study": "Cunha et al. (2026)",
+      "specimen": "Concrete",
+      "reference": {
+        "code": "C0CDW",
+        "recipe_id": "2e34809a-bbad-45c8-a777-3d0879428be3",
+        "strength": 35.4,
+        "notes": "Table 4 masses in kg/m³, used directly. C5CDW replaces 5% of the cement by volume. At 28 d the capillary absorption coefficient was about 28% higher in C5CDW than in C0CDW (LNEC E 393, SI Table S2.3). Only the relative change is available."
+      },
+      "alternatives": [
+        {
+          "code": "C5CDW",
+          "recipe_id": "349e9370-ab31-45b8-8c22-6015e90916a0",
+          "strength": 34.4,
+          "notes": "Table 4 masses in kg/m³, used directly. C5CDW replaces 5% of the cement by volume. At 28 d the capillary absorption coefficient was about 28% higher in C5CDW than in C0CDW (LNEC E 393, SI Table S2.3). Only the relative change is available.",
+          "project_id": 21,
+          "scm_case": "CDW-MA",
+          "scm_item_id": "6c91b319-d5cf-4e2f-a2dc-3f3a64c2505f",
+          "reported_note": "Cunha et al. (2026) reported a roughly 28% higher capillary absorption coefficient for C5CDW at 28 days. Only the relative change was available (LNEC E 393, Table S2.3)."
+        }
+      ]
+    }
+  ]
+}

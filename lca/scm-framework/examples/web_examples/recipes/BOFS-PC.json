@@ -1,0 +1,119 @@
+{
+  "code": "BOFS-PC",
+  "study": "Ma et al. (2021)",
+  "figure": "5b",
+  "source": "Ma et al. (2021)",
+  "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Normalized to 1 kg binder at w/b = 0.35. P.I 42.5 control.",
+  "role": "reference",
+  "reference_code": "BOFS-PC",
+  "scm_case": null,
+  "recipe_id": "66904a42-bb75-41c6-8b9f-59611d86ecb8",
+  "recipe_input": {
+    "air_percent": 0,
+    "amounts": {
+      "cement": 1.0,
+      "water": 0.35
+    },
+    "basis": "batch",
+    "cement_code": "ea3191cedb8935ec50f021eb7680c890",
+    "densities": {
+      "cement": 3150,
+      "water": 1000
+    },
+    "include_preparation": true,
+    "name": "Paper · BOFS-PC · Reference paste",
+    "performance_tests": [
+      {
+        "curing": "Covered for 24 h at 20 ± 3 °C, then water-cured",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "compressive_strength",
+        "property_name": "",
+        "source": "Ma et al. (2021)",
+        "specimen": "40 mm cubes",
+        "test_age_days": 28,
+        "test_method_conditions": "2.4 kN/s, mean of 3 cubes",
+        "unit": "MPa",
+        "value": 83.0
+      }
+    ],
+    "preparation_mode": "mixing",
+    "scm_item_id": null,
+    "scm_transport": {
+      "enabled": false
+    },
+    "specimen_class": "paste",
+    "volume_mode": "absolute"
+  },
+  "method": [
+    "ecoinvent-3.12",
+    "EF v3.1 no LT",
+    "climate change no LT",
+    "global warming potential (GWP100) no LT"
+  ],
+  "background": "ecoinvent 3.12 cut-off",
+  "result": {
+    "basis": "batch",
+    "batch_volume_m3": 0.0006674603174603175,
+    "water_binder_ratio": 0.35,
+    "binder_kg_m3": 1498.2164090368608,
+    "fresh_density_kg_m3": 2022.5921521997623,
+    "performance": {
+      "age_days": 28.0,
+      "note": "Within-specimen-class screening only; not proof of performance equivalence.",
+      "strength_mpa": 83.0,
+      "tests": [
+        {
+          "curing": "Covered for 24 h at 20 ± 3 °C, then water-cured",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "compressive_strength",
+          "property_name": "",
+          "source": "Ma et al. (2021)",
+          "specimen": "40 mm cubes",
+          "test_age_days": 28.0,
+          "test_method_conditions": "2.4 kN/s, mean of 3 cubes",
+          "unit": "MPa",
+          "value": 83.0
+        }
+      ]
+    },
+    "ingredients": [
+      {
+        "ingredient": "cement",
+        "mass_kg_m3": 1498.2164090368608
+      },
+      {
+        "ingredient": "water",
+        "mass_kg_m3": 524.3757431629012
+      }
+    ],
+    "ok": true,
+    "background_fingerprint": "0f9b12282a8eec07e2f080e2fd1ffcafff6136cc1096ee999d667443edb0f413",
+    "energy_scenario_version": "paired-energy-2026-10-v2",
+    "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+    "specimen_class": "paste",
+    "scm_replacement_fraction": 0.0,
+    "scm_transport": {
+      "gwp_kg_co2e_batch": 0,
+      "gwp_kg_co2e_m3": 0,
+      "included": false
+    },
+    "volume_note": "Density-based absolute-volume closure; conditional estimate, not measured fresh volume.",
+    "warnings": [
+      "SCM delivery is excluded from this recipe. Any inbound transport recorded in the saved SCM remains in the SCM ingredient.",
+      "Delivery of other ingredients, unlisted admixtures, curing/use-stage and end-of-life burdens are excluded.",
+      "Default densities are conversion assumptions. Replace them with measured values where available."
+    ],
+    "preparation": {
+      "included": true,
+      "mode": "mixing"
+    }
+  },
+  "figure_5": {
+    "gwp_kg_co2e_m3": 1171.5514339228303,
+    "strength_28d_mpa": 83.0,
+    "index_kg_co2e_m3_mpa": 14.115077517142533
+  },
+  "study_doi": "10.1016/j.conbuildmat.2021.124628"
+}

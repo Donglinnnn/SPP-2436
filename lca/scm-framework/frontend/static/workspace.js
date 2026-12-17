@@ -1,5 +1,6 @@
 const processOrder = [
   "Crushing",
+  "Screening",
   "Grinding",
   "Sieving",
   "Sorting",
@@ -9,6 +10,10 @@ const processOrder = [
 
 const templates = {
   "Crushing": [["Target product yield", "yield_fraction", "%"]],
+  "Screening": [
+    ["Input mass", "input_mass_kg", "kg"],
+    ["Output mass", "output_mass_kg", "kg"]
+  ],
   "Grinding": [
     ["Feed particle size F80", "F80_um", "um"],
     ["Product particle size P80", "P80_um", "um"],
@@ -42,7 +47,6 @@ const iconPaths = {
   route:'<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h7a4 4 0 0 1 0 8H9a4 4 0 0 0 0 8h8"/>',
   chart:'<path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/>',
   folder:'<path d="M3 7V5h7l2 3h9v12H3z"/>',
-  book:'<path d="M12 5v15M12 5C8 2 3 4 3 4v14s5-2 9 2c4-4 9-2 9-2V4s-5-2-9 1z"/>',
   external:'<path d="M14 3h7v7m0-7-11 11M10 3H3v18h18v-7"/>',
   file:'<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h5"/>',
   save:'<path d="M4 3h13l4 4v14H3V3h1m3 0v6h9V3M7 21v-8h10v8"/>',
@@ -71,7 +75,7 @@ const qs = selector => document.querySelector(selector);
 const qsa = selector => [...document.querySelectorAll(selector)];
 const storageKey = 'scm-framework-workspace-v2';
 const feedstockBurdenRule = 'excluded waste burden';
-const state = {selected:['Grinding'],current:'Grinding',parameters:{},materialType:'Waste',projectId:null,revision:0,referenceProduct:'SCM product',systemBoundary:'A1-A3',lcaSettings:{energy_scenario_version:ScmLca.pairedEnergyVersion,input_defaults_version:ScmLca.inputDefaultsVersion,electricity_scenario:'E0'}};
+const state = {selected:['Grinding'],current:'Grinding',parameters:{},materialType:'Waste',savedMaterialNote:'',projectId:null,revision:0,referenceProduct:'SCM product',systemBoundary:'',lcaSettings:{energy_scenario_version:ScmLca.pairedEnergyVersion,input_defaults_version:ScmLca.inputDefaultsVersion,electricity_scenario:'E0',carbon_accounting:{mode:'no_additional_source_credit'}}};
 let schema = null, lastCalculation = null, lastCalculationRevision = -1, draftTimer = null, calculating = false;
 function hydrateIcons(root=document){root.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));}
 function notify(message,error=false){const el=qs('#notification');el.textContent=message;el.classList.toggle('error',error);el.hidden=false;}
@@ -102,6 +106,7 @@ function saveForm(){
   if(rows.length){
     const updated=new Set(rows.map(p=>p.parameter_code));
     state.parameters[state.current]=[...(state.parameters[state.current]||[]).filter(p=>!updated.has(p.parameter_code)),...rows];
+    if(state.current==='Thermal activation')refreshReactionEnthalpies();
   }
   const library=qs('#grindingLibrary');
   if(state.current==='Grinding'&&library){
@@ -110,16 +115,27 @@ function saveForm(){
   }
 }
 const libraryOwnedGrinding = new Set(['Wi_value','material_key','fine_K','fine_n','transition_um','fine_target_um','fine_anchor_energy_kwh_per_tonne']);
-const fixedProcessNames = ['Crushing','Sieving','Sorting'];
+const fixedProcessNames = ['Crushing','Screening','Sieving','Sorting'];
 const recoveryCodes = ['coproduct_fraction','allocation_method','inventory_basis'];
 function parameterValue(rows,code){return rows.find(row=>row.parameter_code===code)?.value??'';}
+function needsSortingUpdate(rows){
+  return parameterValue(rows,'inventory_id')==='cycle2-sorting-v1'||parameterValue(rows,'inventory_basis')==='target_output';
+}
 function hasSavedGrinding(rows){return ['Wi_value','material_key','fine_K','fine_anchor_energy_kwh_per_tonne'].some(code=>toText(parameterValue(rows,code)).trim()!=='');}
 function parametersForRequest(name,rows){
   if(name==='Carbonation'&&parameterValue(rows,'carbonation_model')==='general_operating_v2')return rows.filter(row=>['carbonation_model','co2_uptake_kg','t_reaction_h','condition_inputs'].includes(row.parameter_code));
   if(fixedProcessNames.includes(name)){
     const allowed=new Set(['inventory_id',...recoveryCodes,...(templates[name]||[]).map(([,code])=>code)]);
     const selected=rows.filter(row=>allowed.has(row.parameter_code));
-    if(!selected.some(row=>row.parameter_code==='inventory_id'))selected.push({parameter_code:'inventory_id',value:name==='Crushing'?'user-crushing-2026-09-22':'cycle2-'+name.toLowerCase()+'-v1',unit:''});
+    if(name==='Sorting'){
+      if(needsSortingUpdate(rows))return selected;
+      const specs=specsFor(name);
+      for(const code of ['inventory_id','inventory_basis']){
+        if(specs[code]?.default&&!selected.some(row=>row.parameter_code===code)){
+          selected.push({parameter_code:code,value:specs[code].default,unit:''});
+        }
+      }
+    }else if(!selected.some(row=>row.parameter_code==='inventory_id'))selected.push({parameter_code:'inventory_id',value:name==='Crushing'?'user-crushing-2026-09-22':'cycle2-'+name.toLowerCase()+'-v1',unit:''});
     return selected;
   }
   if(name==='Grinding'){
@@ -129,23 +145,30 @@ function parametersForRequest(name,rows){
   }
   return rows;
 }
-function getFlowSteps(){return [qs('#materialName').value||'Input material',...state.selected,'SCM product'];}
+function getFlowSteps(){
+  const form=qs('#materialForm');
+  const entry=[qs('#materialName').value.trim(),form.value?form.selectedOptions[0].textContent:'',qs('#particleSize').value.trim()].filter(Boolean).join(' · ');
+  return [entry||'Input material',...state.selected,state.referenceProduct];
+}
 function collectPayload(){
   saveForm();
   return {
     product_type:'SCM',pathway_name:qs('#pathwayName').value,reference_product:state.referenceProduct,system_boundary:state.systemBoundary,
     project_id:state.projectId,functional_unit_kg:Number(qs('#functionalUnit').value),
     lca_settings:typeof ScmLca==='undefined'?state.lcaSettings:ScmLca.getSettings(),
-    material:{material_type:state.materialType,material_name:qs('#materialName').value,location:qs('#locationName').value,feedstock_burden_rule:feedstockBurdenRule,note:qs('#materialNote').value},
+    material:{material_type:state.materialType,material_name:qs('#materialName').value,location:qs('#locationName').value,feedstock_burden_rule:feedstockBurdenRule,note:state.savedMaterialNote,...ScmBoundary.read()},
     flow_chart:getFlowSteps(),processes:state.selected.map((name,i)=>({process_name:name,process_order:i+1,parameters:parametersForRequest(name,state.parameters[name]||[])}))
   };
 }
 function persistDraft(){
+  // Exploring an example or a direct link must leave the builder draft untouched.
+  if (preserveDraft) return;
   try{localStorage.setItem(storageKey,JSON.stringify({payload:collectPayload(),allParameters:state.parameters,current:state.current}));}
   catch{}
 }
 function changed(){
   state.revision++;saveForm();renderFlow();renderCounts();clearTimeout(draftTimer);
+  qsa('[data-boundary-field], [data-characterization-field]').forEach(field=>{if(field.value.trim())field.removeAttribute('aria-invalid');});
   draftTimer=setTimeout(persistDraft,250);
   qs('#downloadResult').disabled=true;
   if(lastCalculation)qs('#resultCount').textContent='↻';
@@ -241,18 +264,19 @@ function tgaEditorMarkup(parameter){
   if(rows===null)return null; // Keep malformed or future-format JSON editable, never discard it.
   const library=schema?.input_libraries?.thermal_reactions||{};
   const options=selected=>Object.entries(library).map(([key,item])=>{
-    const label=item.label+' — '+item.equation+(item.reference_enthalpy_kj_per_kg_reactant!=null?' · ΔHr '+item.reference_enthalpy_kj_per_kg_reactant+' kJ/kg reactant':'');
-    return '<option value="'+esc(key)+'" title="'+esc(label)+'" '+(key===selected?'selected':'')+'>'+esc(label)+'</option>';
+    const label=item.label.replace(/ · descriptive$/, '');
+    return '<option value="'+esc(key)+'" '+(key===selected?'selected':'')+'>'+esc(label)+'</option>';
   }).join('');
   const numeric=(index,field,label,value)=>'<label>'+label+'<input type="number" step="any" data-tga-field="'+field+'" aria-label="Interval '+(index+1)+' '+label+'" value="'+esc(value)+'"></label>';
-  return '<div class="parameter-field tga-field" data-parameter-code="tga_intervals_table" data-parameter-label="TGA reaction intervals"><input type="hidden" data-field="value" value="'+esc(JSON.stringify(rows))+'"><input type="hidden" data-field="unit" value="'+esc(parameter.unit||'table/json/text')+'"><div id="tgaReactionEditor"><span class="parameter-title">TGA reactions &amp; mass loss</span>'+rows.map((row,index)=>{
+  return '<div class="parameter-field tga-field" data-parameter-code="tga_intervals_table" data-parameter-label="TGA reaction intervals"><input type="hidden" data-field="value" value="'+esc(JSON.stringify(rows))+'"><input type="hidden" data-field="unit" value="'+esc(parameter.unit||'table/json/text')+'"><div id="tgaReactionEditor"><span class="parameter-title">TGA reactions &amp; mass loss</span>'+
+    '<p class="tga-guidance">For mineral-specific reactions, enter only the mass loss attributed to the selected mineral.</p>'+rows.map((row,index)=>{
     const selected=library[row.reaction_key];
     const preserved=!row.reaction_key?'<option value="" selected>Keep existing gas assignment</option>':!selected?'<option value="'+esc(row.reaction_key)+'" selected>'+esc(row.reaction_key)+' (loading / unavailable)</option>':'';
     const gas=selected?(selected.h2o_share===1?'H₂O':'CO₂'):'H₂O share: '+toText(row.h2o_share)+' · CO₂ share: '+toText(row.co2_share);
     const reference=selected?.start_C!=null&&selected?.end_C!=null?'Reference '+selected.start_C+'–'+selected.end_C+' °C · ':'';
     const start=row.start_C==null||row.start_C===''?selected?.start_C??'':row.start_C;
     const end=row.end_C==null||row.end_C===''?selected?.end_C??'':row.end_C;
-    return '<section class="tga-reaction-row" data-tga-row="'+index+'"><div class="tga-row-heading"><strong>Interval '+(index+1)+'</strong><button type="button" class="text-button" data-remove-tga="'+index+'" aria-label="Remove TGA interval '+(index+1)+'">Remove</button></div><label>Reaction / process<select data-tga-field="reaction_key" aria-label="Interval '+(index+1)+' reaction">'+preserved+options(row.reaction_key)+'</select></label>'+(selected?'<p class="reaction-equation">'+esc(selected.equation)+'</p>':'')+'<div class="tga-numbers">'+numeric(index,'start_C','Start · °C',start)+numeric(index,'end_C','End · °C',end)+numeric(index,'loss_percent','Loss · % of initial dry sample',tgaPercentText(row.loss_fraction))+'</div><p class="tga-gas">'+esc(reference+gas)+'</p><details class="tga-source-note"><summary>Reaction basis</summary><p>'+(selected?esc(selected.note):'Saved gas shares retained; no reaction inferred.')+'</p>'+(selected?.enthalpy_source?'<p>'+esc(selected.enthalpy_source)+'</p>':'')+'</details></section>';
+    return '<section class="tga-reaction-row" data-tga-row="'+index+'"><div class="tga-row-heading"><strong>Interval '+(index+1)+'</strong><button type="button" class="text-button" data-remove-tga="'+index+'" aria-label="Remove TGA interval '+(index+1)+'">Remove</button></div><label>Reaction / process<select data-tga-field="reaction_key" aria-label="Interval '+(index+1)+' reaction">'+preserved+options(row.reaction_key)+'</select></label>'+(selected?'<p class="reaction-equation">'+esc(selected.equation)+'</p>':'')+'<div class="tga-numbers">'+numeric(index,'start_C','Start · °C',start)+numeric(index,'end_C','End · °C',end)+numeric(index,'loss_percent','Loss · % of initial dry sample',tgaPercentText(row.loss_fraction))+'</div><p class="tga-gas">'+esc(reference+gas)+'</p></section>';
   }).join('')+'<div class="tga-add"><label for="newTgaReaction">Add a common reaction<select id="newTgaReaction" '+(!Object.keys(library).length?'disabled':'')+'><option value="">Choose a reaction…</option>'+options('')+'</select></label><button type="button" class="button" id="addTgaReaction" '+(!Object.keys(library).length?'disabled':'')+'>Add interval</button></div></div></div>';
 }
 function syncTgaEditor(){
@@ -282,6 +306,12 @@ function appendTgaReaction(rows,key){
 function bindTgaEditor(){
   const editor=qs('#tgaReactionEditor');
   if(!editor)return;
+  const redraw=()=>{
+    const expanded=qs('#reactionEnthalpies').open;
+    renderForm();
+    qs('#reactionEnthalpies').open=expanded;
+    changed();
+  };
   qs('#addTgaReaction').addEventListener('click',()=>{
     const key=qs('#newTgaReaction').value;
     if(!key){notify('Choose a reaction before adding an interval.',true);return;}
@@ -289,7 +319,7 @@ function bindTgaEditor(){
     const rows=parseTgaRows(parameterValue(state.parameters['Thermal activation'],'tga_intervals_table'));
     const updated=rows&&appendTgaReaction(rows,key);
     if(!updated)return;
-    setTgaRows(updated);renderForm();changed();
+    setTgaRows(updated);redraw();
   });
   editor.querySelectorAll('[data-tga-field="reaction_key"]').forEach(select=>select.addEventListener('change',()=>{
     const index=Number(select.closest('[data-tga-row]').dataset.tgaRow);
@@ -300,19 +330,20 @@ function bindTgaEditor(){
       rows[index]={...rows[index],start_C:selected.start_C??'',end_C:selected.end_C??''};
       setTgaRows(rows);
     }
-    renderForm();changed();
+    redraw();
   }));
   editor.querySelectorAll('[data-remove-tga]').forEach(button=>button.addEventListener('click',()=>{
     saveForm();
     const rows=parseTgaRows(parameterValue(state.parameters['Thermal activation'],'tga_intervals_table'));
     if(rows===null)return;
-    setTgaRows(rows.filter((_,index)=>index!==Number(button.dataset.removeTga)));renderForm();changed();
+    setTgaRows(rows.filter((_,index)=>index!==Number(button.dataset.removeTga)));redraw();
   }));
 }
 function recoveryMarkup(name,rows,specs){
   if(!['Grinding',...fixedProcessNames].includes(name))return '';
   const labels={coproduct_fraction:'Remaining solids recovered as coproduct',allocation_method:'Burden allocation',inventory_basis:'Inventory basis'};
   return '<details class="advanced"><summary>Other output &amp; allocation</summary>'+recoveryCodes.map(code=>{
+    if(name==='Sorting'&&code==='inventory_basis')return '';
     let row=rows.find(p=>p.parameter_code===code)||{parameter_code:code,value:'',unit:code==='coproduct_fraction'?'%':specs[code]?.unit};
     if(code==='coproduct_fraction'&&!toText(row.value).trim()&&specs[code]?.default!=null){
       row={...row,value:specs[code].default,unit:specs[code].unit};
@@ -354,13 +385,21 @@ function grindingCustomMarkup(rows,specs){
 function thermalFeedMarkup(rows){
   const saved=parameterValue(rows,'feed_composition_table');
   if(!toText(saved).trim())return '';
-  let warning='The original recipe is retained unchanged and remains in use.';
+  let feed;
   try{
-    const recipe=JSON.parse(toText(saved));
-    if(!recipe||Array.isArray(recipe)||typeof recipe!=='object'||!Object.keys(recipe).length)throw new Error();
-    if(Object.values(recipe).filter(mass=>Number(mass)>0).length>1)warning='Saved multi-material recipe retained. Chain totals still require explicit upstream mapping; it has not been replaced with a single material.';
-  }catch{warning='Saved feed data is retained but is not a valid recipe object. It must be corrected before calculation.';}
-  return '<details class="advanced"><summary>Saved feed data · read-only</summary><p>'+esc(warning)+'</p><pre>'+esc(toText(saved))+'</pre></details>';
+    feed=JSON.parse(toText(saved));
+  }catch{feed=null;}
+  const entries=feed && typeof feed==='object' && !Array.isArray(feed)?Object.entries(feed):[];
+  const total=entries.reduce((sum,[,kg])=>sum+kg,0);
+  if(!Number.isFinite(total)||total<=0||entries.some(([name,kg])=>!name.trim()||!Number.isFinite(kg)||kg<0))
+    return '<p class="input-note">Check the saved feed composition before calculating.</p>';
+  // Composition is read-only. Keep the original masses, including single-material feeds.
+  const components=entries.filter(([,kg])=>kg>0);
+  if(components.length===1)return '';
+  return '<details class="advanced feed-composition"><summary>Feed composition</summary>'+
+    '<dl class="library-values"><div><dt>Material</dt><dd>Mass fraction</dd></div>'+
+    components.map(([name,kg])=>'<div><dt>'+esc(name.replaceAll('_',' '))+'</dt><dd>'+format(kg/total*100)+'%</dd></div>').join('')+'</dl>'+
+    '<p>Calculating a full route requires an upstream process for each feed material.</p></details>';
 }
 const thermalSettingFields = [
   ['settings','ambient_temperature_C','Ambient temperature','Tₐₘᵦ','°C',-273.15],
@@ -374,6 +413,235 @@ const thermalSettingFields = [
   ['scenario','lambda_heatup','Heat-up loss factor','λheatup','× Qmin',1],
   ['scenario','hold_loss_kj_per_kg_h_per_deltaT100K','Holding heat-loss coefficient','qhold','kJ/(kg product·h·100 K)',0]
 ];
+// Manual heat terms and automatic TGA reactions are mutually exclusive in the engine.
+// Never write rounded percentages or display names back into the stored parameter.
+function savedHeatTerms(rows){
+  const raw=toText(parameterValue(rows,'reaction_terms')).trim();
+  if(!raw)return [];
+  let terms;
+  try{terms=JSON.parse(raw);}catch{return null;}
+  if(!Array.isArray(terms))return null;
+  const keys=['name','mass_fraction_in_feed','enthalpy_kJ_per_kg_reactant','start_C','end_C'];
+  const names=new Set();
+  for(const term of terms){
+    if(!term||typeof term.name!=='string'||!term.name.trim()||names.has(term.name)||
+       Object.keys(term).some(k=>!keys.includes(k))||
+       !Number.isFinite(term.mass_fraction_in_feed)||term.mass_fraction_in_feed>1||
+       !Number.isFinite(term.enthalpy_kJ_per_kg_reactant)||
+       keys.slice(1).some(k=>k in term&&(!Number.isFinite(term[k])||term[k]<0)))return null;
+    names.add(term.name);
+  }
+  return terms;
+}
+function heatTermLabel(name){
+  if(name==='CaOH2_dehydroxylation')return 'Ca(OH)₂ dehydroxylation';
+  if(name==='CaCO3_decarbonation'||name.startsWith('CaCO3_CO2_'))return 'CaCO₃ decomposition';
+  return name;
+}
+function heatInterval(term){
+  const {start_C:start=0,end_C:end=0}=term;
+  if(end>start)return start+'–'+end;
+  return start>0?'> '+start:'';
+}
+function heatPercent(fraction){
+  const percent=fraction*100;
+  return percent>0&&percent<0.0001?percent.toExponential(3):String(Number(percent.toFixed(4)));
+}
+function explicitEnthalpiesMarkup(terms,temperature){
+  const first=terms[0],label=heatTermLabel(first.name);
+  const same=terms.every(t=>heatTermLabel(t.name)===label &&
+    t.enthalpy_kJ_per_kg_reactant===first.enthalpy_kJ_per_kg_reactant);
+  const heading=same?'<strong class="heat-name">'+esc(label)+'</strong><p>ΔHᵣ '+esc(first.enthalpy_kJ_per_kg_reactant)+' kJ/kg reactant</p>':'';
+  const known=Number.isFinite(temperature);
+  const body=terms.map(t=>{
+    const interval=heatInterval(t);
+    const inactive=t.mass_fraction_in_feed===0||t.enthalpy_kJ_per_kg_reactant===0||(known&&temperature<=(t.start_C??0));
+    const partial=!inactive&&known&&temperature<t.end_C;
+    const state=inactive?'Inactive':partial?'Partial':'';
+    const name=same?esc(interval||'No interval'):esc(heatTermLabel(t.name))+(interval?'<small>'+esc(interval)+' °C</small>':'');
+    return '<tr class="'+(inactive?'heat-inactive':'')+'"><th scope="row">'+name+
+      (state?'<small class="heat-state">'+state+'</small>':'')+'</th><td data-unit="Reactant · wt% of dry feed">'+heatPercent(t.mass_fraction_in_feed)+'</td>'+
+      (same?'':'<td data-unit="ΔHᵣ · kJ/kg reactant">'+esc(t.enthalpy_kJ_per_kg_reactant)+'</td>')+'</tr>';
+  }).join('');
+  return '<p>'+(known?'Activation temperature · '+esc(temperature)+' °C':'Enter the activation temperature.')+'</p>'+
+    heading+'<table class="heat-table'+(same?'':' heat-multi')+'" aria-label="Saved reaction inputs"><thead><tr>'+
+    '<th scope="col">'+(same?'Interval · °C':'Reaction')+'</th><th scope="col">Reactant<small>wt% of dry feed</small></th>'+
+    (same?'':'<th scope="col">ΔHᵣ<small>kJ/kg reactant</small></th>')+'</tr></thead><tbody>'+body+'</tbody></table>';
+}
+function automaticEnthalpiesMarkup(rows,report,temperature){
+  const library=schema?.input_libraries?.thermal_reactions||{};
+  const intervals=parseTgaRows(parameterValue(rows,'tga_intervals_table'));
+  if(!intervals)return '<p>Check the TGA intervals.</p>';
+  const entries=[];
+  for(const row of intervals){
+    const reaction=library[row.reaction_key];
+    if(row.reaction_key&&!reaction)return '<p>Check the selected TGA reaction.</p>';
+    if(reaction?.kind!=='chemical_reaction'||reaction.reference_enthalpy_kj_per_kg_reactant==null)continue;
+    const start=row.start_C==null||row.start_C===''?reaction.start_C:row.start_C;
+    const end=row.end_C==null||row.end_C===''?reaction.end_C:row.end_C;
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||
+       !Number.isFinite(row.loss_fraction)||row.loss_fraction<0||row.loss_fraction>=1)
+      return '<p>Complete the temperature range and mass loss for each reaction.</p>';
+    const actual=report?.effective_reaction_terms?.find(term=>term.name==='reference_'+row.name);
+    if(row.loss_fraction>0)entries.push({label:reaction.label,start,end,
+      enthalpy:actual?.enthalpy_kJ_per_kg_reactant??reaction.reference_enthalpy_kj_per_kg_reactant});
+  }
+  if(!entries.length)return '<p>No reaction enthalpy applies to these intervals.</p>';
+  if(!Number.isFinite(temperature))return '<p>Enter the activation temperature.</p>';
+  const groups=new Map();
+  for(const {label,start,end,enthalpy} of entries){
+    if(temperature<=start||enthalpy===0)continue;
+    const key=JSON.stringify([label,enthalpy]);
+    if(!groups.has(key))groups.set(key,{label,enthalpy,ranges:[]});
+    groups.get(key).ranges.push(start+'–'+end+' °C'+(temperature<end?' (partial)':''));
+  }
+  if(!groups.size)return '<p>No reaction heat at '+esc(temperature)+' °C.</p>';
+  return '<p>TGA reactions · '+esc(temperature)+' °C</p>'+
+    '<dl class="library-values enthalpy-values"><div><dt>Reaction</dt><dd>ΔHᵣ (kJ/kg reactant)</dd></div>'+
+    [...groups.values()].map(({label,enthalpy,ranges})=>'<div><dt>'+esc(label)+
+      '<small>'+esc(ranges.join(', '))+'</small></dt><dd>'+esc(enthalpy)+'</dd></div>').join('')+'</dl>';
+}
+
+// Track review in this project only. TGA edits never change manual reactant fractions.
+const reviewedTga=new WeakMap();
+function tgaSignature(rows){
+  const raw=parameterValue(rows,'tga_intervals_table');
+  const intervals=parseTgaRows(raw);
+  if(!intervals)return toText(raw);
+  return JSON.stringify(intervals.map(r=>[r.name,r.start_C,r.end_C,r.loss_fraction,r.reaction_key,r.h2o_share,r.co2_share]));
+}
+function refreshReactionEnthalpies(){
+  const panel=qs('#reactionEnthalpies');
+  if(!panel||state.current!=='Thermal activation')return;
+  const rows=state.parameters['Thermal activation']||[];
+  const terms=savedHeatTerms(rows);
+  const signature=tgaSignature(rows);
+  if(!reviewedTga.has(state.parameters))reviewedTga.set(state.parameters,signature);
+  const warning=qs('#heatReview');
+  const changedTga=terms?.length && signature!==reviewedTga.get(state.parameters);
+  warning.hidden=terms!==null&&!changedTga;
+  warning.textContent=terms===null?'Check the saved reaction parameters.':'Review the reaction inputs after changing the TGA data.';
+  if(!panel.open)return;
+  const result=lastCalculationRevision===state.revision?lastCalculation?.response:null;
+  const report=result?.ok?result.items?.find(item=>item.process_name==='Thermal activation')?.metadata?.details:null;
+  const raw=toText(parameterValue(rows,'activation_temperature_C')).trim();
+  const temperature=raw?Number(raw):NaN;
+  const body=panel.querySelector('[data-enthalpy-values]');
+  const html=terms===null?'':terms.length?explicitEnthalpiesMarkup(terms,temperature):
+    automaticEnthalpiesMarkup(rows,report,temperature);
+  if(body.innerHTML!==html)body.innerHTML=html;
+  const edit=panel.querySelector('[data-edit-heat]');
+  edit.hidden=!toText(parameterValue(rows,'reaction_terms')).trim();
+  edit.textContent=terms===null?'Repair parameters':'Edit parameters';
+}
+function heatPanelMarkup(){
+  return '<details id="reactionEnthalpies" class="advanced"><summary>Reaction enthalpies</summary>'+
+    '<div data-enthalpy-values></div><button type="button" class="button" data-edit-heat hidden>Edit parameters</button></details>'+
+    '<p class="input-note" id="heatReview" role="status" hidden></p>';
+}
+function editHeatParameters(){
+  const rows=state.parameters['Thermal activation'];
+  const saved=rows.find(p=>p.parameter_code==='reaction_terms');
+  if(!saved)return;
+  const terms=savedHeatTerms(rows);
+  const dialog=document.createElement('dialog');
+  dialog.className='reference-dialog heat-editor';
+  dialog.setAttribute('aria-labelledby','heatEditorTitle');
+  dialog.innerHTML='<form><div class="dialog-heading"><h2 id="heatEditorTitle">Reaction enthalpies</h2></div>'+
+    '<div class="heat-fields"></div><p role="status" class="heat-message" hidden></p>'+
+    '<div class="export-actions"><button type="button" class="button" data-cancel>Cancel</button>'+
+    '<button type="submit" class="button primary">Apply changes</button></div></form>';
+  const form=dialog.querySelector('form'),fields=form.querySelector('.heat-fields');
+  const message=form.querySelector('.heat-message'),submit=form.querySelector('[type="submit"]');
+  const reviewEmpty=()=>{
+    const empty=!fields.querySelector('[data-heat-row]');
+    message.hidden=!empty;
+    submit.textContent='Apply changes';
+    if(empty){
+      const reactions=schema?.input_libraries?.thermal_reactions||{};
+      const tga=parseTgaRows(parameterValue(rows,'tga_intervals_table'))||[];
+      const automatic=tga.some(r=>reactions[r.reaction_key]?.reference_enthalpy_kj_per_kg_reactant!=null);
+      message.textContent=automatic?'Removing all entries will use the selected TGA reactions.':
+        'No TGA reaction with a reference enthalpy is selected. Removing all entries will exclude reaction heat.';
+      submit.textContent=automatic?'Use TGA reactions':'Exclude reaction heat';
+    }
+  };
+  const appendRow=(term,index)=>{
+    const row=document.createElement('div');
+    row.dataset.heatRow=index;
+    const label=term?heatTermLabel(term.name):'';
+    const ranged=term&&(term.start_C||term.end_C);
+    const number=(field,title,value,required=false,max='')=>
+      '<label><span>'+title+'</span><input type="number" step="any" min="0" name="'+field+'"'+
+      (required?' required':'')+(max?' max="'+max+'"':'')+' value="'+esc(value??'')+'"></label>';
+    row.innerHTML='<label><span>Reaction</span><input type="text" name="reaction" required value="'+esc(label)+'"></label>'+
+      number('start','Start · °C',ranged?term.start_C??0:'')+number('end','End · °C',ranged?term.end_C??0:'')+
+      number('mass','Reactant · wt% of dry feed',term?heatPercent(term.mass_fraction_in_feed):'',true,100)+
+      number('enthalpy','ΔHᵣ · kJ/kg reactant',term?.enthalpy_kJ_per_kg_reactant,true)+
+      '<button class="text-button" type="button" data-remove-heat>Remove</button>';
+    if(term)row.querySelector('[name="mass"]').title=String(term.mass_fraction_in_feed*100)+' wt% of dry feed';
+    row.querySelector('button').addEventListener('click',()=>{row.remove();reviewEmpty();});
+    fields.append(row);
+    return row;
+  };
+  if(terms){
+    terms.forEach(appendRow);
+    const add=document.createElement('button');
+    add.type='button';add.className='button';add.textContent='+ Add reaction';
+    add.addEventListener('click',()=>{
+      const next=appendRow(null,-1);
+      reviewEmpty();
+      next.querySelector('input').focus();
+    });
+    fields.after(add);
+    fields.insertAdjacentHTML('beforebegin','<p>Leave both temperatures blank for a reaction without a temperature interval.</p>');
+    reviewEmpty();
+  }else{
+    // Keep an invalid legacy record recoverable rather than replacing it with defaults.
+    fields.innerHTML='<label>Correct the saved reaction data<textarea name="repair" rows="10" required></textarea></label>';
+    fields.querySelector('textarea').value=toText(saved.value);
+  }
+  form.addEventListener('input',event=>event.target.setCustomValidity(''));
+  form.querySelector('[data-cancel]').addEventListener('click',()=>dialog.close());
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    let next=[];
+    const issue=(field,text)=>{field.setCustomValidity(text);field.reportValidity();};
+    if(!terms){
+      const repair=fields.querySelector('textarea');
+      next=savedHeatTerms([{parameter_code:'reaction_terms',value:repair.value}]);
+      if(!next?.length)return issue(repair,'Enter a valid set of reaction parameters.');
+    }else{
+      const usedNames=new Set();
+      for(const row of fields.querySelectorAll('[data-heat-row]')){
+        const original=terms[Number(row.dataset.heatRow)];
+        const [name,start,end,mass,enthalpy]=row.querySelectorAll('input');
+        const term=original?{...original}:{};
+        if(!original||name.value!==name.defaultValue)term.name=name.value.trim();
+        if(!term.name||usedNames.has(term.name))return issue(name,'Use a unique reaction name.');
+        usedNames.add(term.name);
+        if(Boolean(start.value)!==Boolean(end.value))return issue(start.value?end:start,'Enter both temperatures or leave both blank.');
+        if(start.value!==start.defaultValue||end.value!==end.defaultValue){
+          term.start_C=start.value?start.valueAsNumber:0;
+          term.end_C=end.value?end.valueAsNumber:0;
+        }
+        // The user edits wt%. Untouched fields retain full stored precision.
+        if(!original||mass.valueAsNumber!==Number(mass.defaultValue))term.mass_fraction_in_feed=mass.valueAsNumber/100;
+        if(!original||enthalpy.valueAsNumber!==Number(enthalpy.defaultValue))term.enthalpy_kJ_per_kg_reactant=enthalpy.valueAsNumber;
+        next.push(term);
+      }
+    }
+    const edited=JSON.stringify(next)!==JSON.stringify(terms);
+    if(edited)saved.value=JSON.stringify(next);
+    reviewedTga.set(state.parameters,tgaSignature(rows));
+    dialog.close();
+    if(edited)changed();
+    else refreshReactionEnthalpies();
+  });
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.showModal();
+}
 function thermalSettingsMarkup(rows){
   const defaults=schema?.input_libraries?.thermal_defaults;
   if(!defaults)return '<details class="advanced"><summary>Additional settings</summary><p>Loading defaults…</p></details>';
@@ -444,6 +712,12 @@ function editedCarbonationConditions(original,values){
   else result.batch_loading_volume_basis='total_reactor';
   return result;
 }
+function hasDisabledReactionHeat(overrides){
+  // Explicit zeros in a saved dry route mean no heat recovery. A newly
+  // selected, blank custom value has utilization enabled and still needs input.
+  return overrides?.reaction_heat_kj_per_mol_co2===0
+    && overrides.reaction_heat_utilization_factor===0 && !overrides.reaction_phase;
+}
 function syncCarbonationEditor(){
   const editor=qs('#carbonationEditor');
   if(!editor||state.current!=='Carbonation')return;
@@ -476,7 +750,7 @@ function syncCarbonationEditor(){
   if(config.gas_mode==='chamber'&&config.chamber_volume_m3!==''&&config.chamber_volume_m3!=null)
     overrides.reactor_volume_m3=Number(config.chamber_volume_m3);
   const reaction=editor.querySelector('[data-reaction-selection]');
-  if(reaction){
+  if(reaction && !(reaction.value==='none' && hasDisabledReactionHeat(overrides))){
     const choice=reaction.value;
     if(choice==='custom'){
       delete overrides.reaction_phase;
@@ -524,8 +798,9 @@ function carbonationEditorMarkup(rows){
     return '<label class="carbon-number">'+esc(label)+' · '+esc(unit)+'<input type="number" step="any"'+minimum+maximum+' data-background-field="'+key+'" data-background-default="'+esc(baseBackground[key])+'" aria-label="'+esc(label+' '+unit)+'" value="'+esc(effectiveBackground[key])+'"></label>';
   };
   const heatLibrary=background?.reaction_heat_library||{};
-  const customHeatSelected=Object.hasOwn(config.background_overrides||{},'reaction_heat_kj_per_mol_co2')
-    || Number(effectiveBackground.reaction_heat_kj_per_mol_co2)>0;
+  const customHeatSelected=!hasDisabledReactionHeat(config.background_overrides) &&
+    (Object.hasOwn(config.background_overrides||{},'reaction_heat_kj_per_mol_co2')
+      || Number(effectiveBackground.reaction_heat_kj_per_mol_co2)>0);
   const reactionChoice=customHeatSelected?'custom':effectiveBackground.reaction_phase||'none';
   const reactionOptions=[['none','No reaction selected'],...Object.entries(heatLibrary).map(([key,entry])=>[key,entry.reaction||key]),['custom','Custom reaction heat']];
   const reactionMarkup=
@@ -577,20 +852,37 @@ function bindCarbonationEditor(){
     }
   });
 }
+function keepInputs(name){
+  const button=qs('#saveLocalInputs');
+  if(preserveDraft)button.textContent='Apply inputs';
+  button.addEventListener('click',()=>{
+    saveForm();persistDraft();
+    notify(name+(preserveDraft?' inputs applied. Save project to keep a new copy.':' inputs kept in your draft. Save project to add them to your library.'));
+  });
+}
 function renderForm(){
   const name=state.current;ensureProcess(name);
   qs('#paramTitle').textContent=name;qs('#paramStatus').textContent=state.selected.includes(name)?'Included':'Not included';qs('#paramStatus').classList.toggle('excluded',!state.selected.includes(name));
   const form=qs('#paramForm');
   if(!state.selected.includes(name)){form.innerHTML='<div class="inactive-note">Process excluded.</div>';return;}
-  if(['Carbonation','Thermal activation'].includes(name)&&!schema){form.innerHTML='<p class="input-note">Loading process settings…</p>';return;}
+  if(['Carbonation','Thermal activation','Sorting'].includes(name)&&!schema){form.innerHTML='<p class="input-note">Loading process settings…</p>';return;}
   const specs=specsFor(name), rows=state.parameters[name], baseCodes=new Set(templates[name].map(x=>x[1]));
+  if(name==='Sorting'&&needsSortingUpdate(rows)){
+    form.innerHTML='<p class="library-warning">This project uses an older Sorting inventory. The current model reads local ecoinvent exchanges per kg of feed. Recalculation may change the result.</p>'+
+      '<button class="button" type="button" id="updateSorting">Use current Sorting inventory</button>';
+    qs('#updateSorting').addEventListener('click',()=>{
+      state.parameters.Sorting=rows.filter(row=>!['inventory_id','inventory_basis'].includes(row.parameter_code));
+      renderForm();changed();
+    });
+    return;
+  }
   if(name==='Carbonation'&&parameterValue(rows,'carbonation_model')!=='general_operating_v2'){
     form.innerHTML='<p class="library-warning">This Carbonation model is incompatible with the current framework. Start a new project.</p>';return;
   }
   const conditions=name==='Carbonation';
   if(conditions){
     form.innerHTML=carbonationEditorMarkup(rows)+'<div class="parameter-footer"><button class="button" id="saveLocalInputs">Keep these inputs</button></div>';
-    qs('#saveLocalInputs').addEventListener('click',()=>{saveForm();persistDraft();notify('Carbonation inputs kept in your draft.');});
+    keepInputs(name);
     bindCarbonationEditor();return;
   }
   const basic=templates[name].filter(([,code])=>name!=='Grinding'||!['Wi_value','fine_K'].includes(code)).map(([,code])=>rows.find(p=>p.parameter_code===code));
@@ -611,6 +903,7 @@ function renderForm(){
       ||(row.parameter_code==='grinding_machine_kg_per_kg_processed'&&hasInputBasisEquipment)):
     name==='Thermal activation'?[]:optional;
   form.innerHTML=(name==='Grinding'?grindingLibraryMarkup(rows):'')+
+    (name==='Sorting'?'<p class="input-note">Per kg of feed · Requires local ecoinvent 3.12 cut-off</p>':'')+
     (name==='Grinding'?grindingCustomMarkup(rows,specs):'')+
     (name==='Thermal activation'?thermalFeedMarkup(rows):'')+
     basic.map(row=>{
@@ -621,14 +914,19 @@ function renderForm(){
     }).join('')+
     recoveryMarkup(name,rows,specs)+
     required.map(row=>fieldMarkup(row,specs[row.parameter_code])).join('')+
-    (name==='Thermal activation'?thermalSettingsMarkup(rows):'')+
+    (name==='Thermal activation'?heatPanelMarkup()+thermalSettingsMarkup(rows):'')+
     (visibleOptional.length?'<details class="advanced"><summary>Additional settings</summary>'+visibleOptional.map(row=>fieldMarkup(name==='Grinding'?{...row,parameter_label:grindingOptionalLabels[row.parameter_code],
       placeholder:row.parameter_code==='grinding_machine_kg_per_kg_product'&&hasInputBasisEquipment?'':specs[row.parameter_code]?.default}:row,specs[row.parameter_code])).join('')+'</details>':'')+
     (schema&&!schema.processes?.[name]?'<p class="input-note">You can save these inputs. Calculation for this process is not yet connected.</p>':'')+
     '<div class="parameter-footer"><button class="button" id="saveLocalInputs">Keep these inputs</button></div>';
-  qs('#saveLocalInputs').addEventListener('click',()=>{saveForm();persistDraft();notify(name+' inputs kept in your draft. Save project to add them to your library.');});
+  keepInputs(name);
   qs('#grindingLibrary')?.addEventListener('change',()=>{saveForm();chooseGrindingLibrary(qs('#grindingLibrary').value);renderForm();changed();});
   bindTgaEditor();
+  if(name==='Thermal activation'){
+    qs('#reactionEnthalpies').addEventListener('toggle',refreshReactionEnthalpies);
+    qs('[data-edit-heat]').addEventListener('click',editHeatParameters);
+    refreshReactionEnthalpies();
+  }
 }
 async function fetchJSON(url,options){
   const response=await fetch(url,options);let result;
@@ -637,7 +935,7 @@ async function fetchJSON(url,options){
   return {response,result};
 }
 function showView(view){
-  saveForm();const views={builder:'Build your SCM pathway',results:'Your SCM climate footprint',projects:'Your project library'};
+  saveForm();const views={builder:'Build your SCM pathway',results:ScmLca.foregroundOnly()?'Your SCM inventory':'Your SCM climate footprint',projects:'Saved projects'};
   if(!views[view])return;
   ['builder','results','projects'].forEach(name=>qs('#'+name+'View').hidden=name!==view);
   qsa('.main-nav [data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
@@ -688,13 +986,15 @@ function applyPayload(payload,{keepAll=null,current=null}={}){
   clearTimeout(draftTimer);
   qs('#pathwayName').value=payload.pathway_name||'Untitled SCM project';
   qs('#materialName').value=payload.material?.material_name||'';qs('#locationName').value=payload.material?.location||payload.location||'';
-  qs('#materialNote').value=payload.material?.note||'';
+  // Keep notes from older projects and drafts when they are saved again.
+  state.savedMaterialNote=payload.material?.note||'';
+  ScmBoundary.write(payload.material);
   qs('#functionalUnit').value=payload.functional_unit_kg||1;
   // Material type is retained only as saved metadata; it has no calculation branch.
   state.materialType=payload.material?.material_type==='Others'?'Others':'Waste';
   state.projectId=Number.isInteger(payload.project_id)?payload.project_id:null;
   state.referenceProduct=payload.reference_product||'SCM product';
-  state.systemBoundary=payload.system_boundary||'A1-A3';
+  state.systemBoundary=payload.system_boundary||'';
   state.lcaSettings={...payload.lca_settings};
   state.selected=[];state.parameters=keepAll||{};
   for(const p of [...(payload.processes||[])].sort((a,b)=>a.process_order-b.process_order)){
@@ -723,14 +1023,22 @@ async function submitProject(){
     notify('Project #'+result.id+' saved. Your input set is available in Saved projects.');
   }catch(error){notify(error.message,true);}finally{button.disabled=false;}
 }
+function readyToCalculate(){
+  const foreground=ScmLca.foregroundOnly();
+  qs('#saveScmItem').hidden=foreground;
+  qs('#calculateProject').disabled=false;
+  qs('#calculateProject').innerHTML=icon('play')+(foreground?'Calculate inventory':'Calculate LCA');
+}
 async function calculateProject(){
   if(!ScmLca.isCurrentSettings(state.lcaSettings)){notify('Energy settings are unavailable. Reload the page to restore the current model.',true);return;}
   if(calculating)return;
   const payload=collectPayload();
+  if(ScmBoundary.missing(payload.material).length){showView('builder');notify(ScmBoundary.validate(payload.material),true);return;}
   const carbonation=state.selected.includes('Carbonation')
     ? parseCarbonationConditions(parameterValue(state.parameters.Carbonation||[],'condition_inputs')) : null;
   const customHeat=carbonation?.background_overrides?.reaction_heat_kj_per_mol_co2;
   if(carbonation&&Object.hasOwn(carbonation.background_overrides||{},'reaction_heat_kj_per_mol_co2')
+      && !hasDisabledReactionHeat(carbonation.background_overrides)
       &&(!Number.isFinite(Number(customHeat))||Number(customHeat)<=0)){
     showView('builder');
     if(state.current!=='Carbonation'){state.current='Carbonation';renderGrid();renderForm();}
@@ -741,12 +1049,13 @@ async function calculateProject(){
   const revision=state.revision;calculating=true;qs('#calculateProject').disabled=true;qs('#calculateProject').textContent='Calculating…';
   try{
     if(!Number.isFinite(payload.functional_unit_kg)||payload.functional_unit_kg<=0)throw new Error('Enter a final dry-product mass greater than zero.');
-    const {result}=await fetchJSON('/api/v1/lca/calculate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const endpoint=ScmLca.foregroundOnly()?'/api/v1/calculate':'/api/v1/lca/calculate';
+    const {result}=await fetchJSON(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     lastCalculation={request:payload,response:result,calculated_at:new Date().toISOString()};lastCalculationRevision=revision;
     qs('#resultCount').textContent=result.ok?'1':'!';
     showView('results');
   }catch(error){lastCalculation={request:payload,response:{ok:false,errors:[error.message]},calculated_at:new Date().toISOString()};lastCalculationRevision=revision;qs('#resultCount').textContent='!';showView('results');}
-  finally{calculating=false;qs('#calculateProject').disabled=false;qs('#calculateProject').innerHTML=icon('play')+'Calculate LCA';}
+  finally{calculating=false;readyToCalculate();}
 }
 const format = number => typeof number==='number'&&Number.isFinite(number)?new Intl.NumberFormat('en',{maximumSignificantDigits:6}).format(number):'—';
 function renderResults(){
@@ -762,9 +1071,12 @@ function renderResults(){
   if(!result.ok){
     html+='<div class="result-warning"><strong>Calculation could not be completed</strong><ul>'+(result.errors||[]).map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul><button class="button" data-view="builder">Review inputs</button></div>';
     if((result.errors||[]).some(e=>e.includes('Carbonation')))html+='<p><button class="button" data-review-process="Carbonation">Review Carbonation model →</button></p>';
+    if(state.selected.includes('Sorting')&&needsSortingUpdate(state.parameters.Sorting))html+='<p><button class="button" data-review-process="Sorting">Review Sorting →</button></p>';
   }else{
     if(result.lca)html+=renderLcaResults(result);
+    else if(result.records?.C?.status==='unlinked_foreground')html+=renderForegroundResults(result);
     else html+='<div class="result-warning">No characterized LCA result is available. Recalculate with the background database available.</div>';
+    html+=ScmBoundary.render(result.boundary_record||result.records?.boundary_record||result.records?.route?.boundary_record||result.lca?.boundary_record);
   }
   host.innerHTML=html;
 }
@@ -773,12 +1085,23 @@ async function loadProjects(){
   try{
     const {result}=await fetchJSON('/api/v1/projects');
     if(!Array.isArray(result))throw new Error('Project list could not be read.');
-    host.innerHTML=result.length?result.map(project=>'<article class="card project-card"><div><h2>'+esc(project.pathway_name)+' · #'+esc(project.id)+'</h2></div><button class="button" data-open-project="'+project.id+'">Open project '+icon('external')+'</button></article>').join(''):'<div class="card empty-state">'+icon('folder')+'<h2>No saved projects yet</h2><button class="button" data-view="builder">Build a pathway</button></div>';
+    host.innerHTML=result.length?result.map(project=>{
+      const badge=project.is_example?'<span class="quiet-badge example-badge">Example</span>':'';
+      const name=project.is_example?project.pathway_name.replace(/^Paper · /,''):project.pathway_name;
+      return '<article class="card project-card"><div><h2>'+badge+esc(name)+' · #'+esc(project.id)+'</h2></div>'+
+        '<button class="button" data-open-project="'+esc(project.id)+'" data-example="'+!!project.is_example+'">Open project '+icon('external')+'</button></article>';
+    }).join(''):'<div class="card empty-state">'+icon('folder')+'<h2>No saved projects yet</h2><button class="button" data-view="builder">Build a pathway</button></div>';
   }catch(error){host.innerHTML='<div class="result-warning">'+esc(error.message)+'</div>';}
 }
-async function openProject(id){
-  try{const {result}=await fetchJSON('/api/v1/projects/'+id);applyPayload({...result.pathway,project_id:Number(id),material:{...result.material,location:result.pathway.location},processes:result.processes});showView('builder');persistDraft();notify('Saved project #'+id+' loaded with its inputs. Save project creates a new library entry, leaving the original unchanged.');}
-  catch(error){notify(error.message,true);}
+async function openProject(id,example=false){
+  const previous=preserveDraft;
+  try{
+    const {result}=await fetchJSON('/api/v1/projects/'+id);
+    preserveDraft=example || !!linkedProject;
+    applyPayload({...result.pathway,project_id:Number(id),material:{...result.material,location:result.pathway.location},processes:result.processes});
+    showView('builder');persistDraft();
+    notify('Saved project #'+id+' loaded with its inputs. Save project creates a new library entry, leaving the original unchanged.');
+  }catch(error){preserveDraft=previous;notify(error.message,true);}
 }
 function downloadResult(){
   if(!lastCalculation||lastCalculationRevision!==state.revision||!lastCalculation.response.ok)return;
@@ -792,11 +1115,19 @@ function openExport(){
 document.addEventListener('click',event=>{
   const review=event.target.closest('[data-review-process]');if(review&&state.selected.includes(review.dataset.reviewProcess)){saveForm();state.current=review.dataset.reviewProcess;showView('builder');renderForm();}
   const view=event.target.closest('[data-view]');if(view)showView(view.dataset.view);
-  const project=event.target.closest('[data-open-project]');if(project)openProject(project.dataset.openProject);
+  const project=event.target.closest('[data-open-project]');if(project)openProject(project.dataset.openProject,project.dataset.example==='true');
 });
 qs('#paramForm').addEventListener('input',changed);
 qs('#paramForm').addEventListener('change',changed);
-['#pathwayName','#materialName','#locationName','#materialNote','#functionalUnit'].forEach(s=>qs(s).addEventListener('input',changed));
+['#pathwayName','#materialName','#locationName','#functionalUnit','#entryState','#particleSize','#moistureCondition'].forEach(s=>qs(s).addEventListener('input',changed));
+qs('#materialForm').addEventListener('change',changed);
+qs('#characterizationRows').addEventListener('input',changed);
+qs('#addCharacterization').addEventListener('click',()=>{ScmBoundary.addCharacterization({},true);changed();});
+qs('#characterizationRows').addEventListener('click',event=>{
+  const button=event.target.closest('[data-remove-characterization]');
+  if(!button)return;
+  button.closest('[data-characterization-row]').remove();changed();qs('#addCharacterization').focus();
+});
 qs('#submitProject').addEventListener('click',submitProject);
 qs('#calculateProject').addEventListener('click',calculateProject);
 qs('#refreshProjects').addEventListener('click',loadProjects);
@@ -804,21 +1135,24 @@ qs('#downloadResult').addEventListener('click',openExport);
 qs('#downloadExport').addEventListener('click',downloadResult);
 qs('#closeExport').addEventListener('click',()=>qs('#exportDialog').close());
 qs('#selectExport').addEventListener('click',()=>{qs('#exportJson').focus();qs('#exportJson').select();});
+const linkedProject = new URLSearchParams(location.search).get('project')?.match(/^[1-9]\d*$/)?.[0];
+let preserveDraft=!!linkedProject;
 async function initialize(){
   hydrateIcons();ensureProcess('Grinding');renderGrid();renderForm();renderCounts();renderFlow();
   if(typeof ScmLca!=='undefined')ScmLca.setSettings(state.lcaSettings);
   try{
-    const draft=JSON.parse(localStorage.getItem(storageKey)||'null');
+    const draft=linkedProject ? null : JSON.parse(localStorage.getItem(storageKey)||'null');
     if(draft?.payload&&Array.isArray(draft.payload.processes)){
       applyPayload(draft.payload,{keepAll:draft.allParameters,current:draft.current});
     }
   }catch(error){notify(error.message||'The previous browser draft could not be restored. Saved projects are still available.',true);}
-  if(typeof ScmLca!=='undefined')void ScmLca.init(changed);
-  try{const {result}=await fetchJSON('/api/v1/calculation-schema');saveForm();schema=result;
+  qs('#calculateProject').disabled=true;
+  void ScmLca.init(changed).then(readyToCalculate);
+  try{const {result}=await fetchJSON('/api/v1/calculation-schema');saveForm();schema=result;ScmBoundary.configure(schema);
     state.selected.forEach(ensureProcess);renderForm();persistDraft();
   }
   catch{notify('Calculation settings are unavailable. Your saved inputs are retained; reload to restore the operating controls.',true);}
-  const historyProject=new URLSearchParams(location.search).get('project');
-  if(historyProject && /^[1-9]\d*$/.test(historyProject)) await openProject(historyProject);
+  if(linkedProject) await openProject(linkedProject);
+  else if(location.hash==='#savedProjects')showView('projects');
 }
 initialize();

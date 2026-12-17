@@ -1,0 +1,1135 @@
+{
+  "case_schema_version": "1.2",
+  "case_id": "BOFS-AQU",
+  "title": "Basic oxygen furnace slag: aqueous carbonation",
+  "scope": {
+    "declared_unit": "1 kg dry carbonated product",
+    "internal_basis": "1 kg initial dry feed",
+    "product_normalization": "Every feed-basis mass and energy exchange is divided by 1 + retained CO2 uptake. Factory use is specified directly per kg dry product.",
+    "statement": "Supplier-ground BOFS powder (<75 µm) undergoes aqueous carbonation, filtration and drying. The model uses the measured uptake at 40 °C after 2 h.",
+    "excluded": [
+      "Waste-production burden",
+      "Physical feedstock preparation",
+      "Feedstock and product delivery",
+      "Use phase and end of life",
+      "Recipe-level assessment"
+    ],
+    "material_at_entry": {
+      "description": "Supplier-ground basic oxygen furnace slag powder",
+      "particle_size": "<75 µm",
+      "moisture": "Not reported"
+    }
+  },
+  "software": {
+    "repository": "https://github.com/Donglinnnn/SPP-2436",
+    "tested_commit": "f3866dba78b91218bae5ae8eadc2f42039dee1bf",
+    "existing_tag": "v1",
+    "source_manifest": "framework_source_manifest.json",
+    "entrypoint": "paper_model.Carbonation.GeneralCarbonationProcess.inventory_per_kg_dry_input",
+    "python": ">=3.10"
+  },
+  "paper_model": {
+    "kind": "carbonation",
+    "model_file": "paper_model/Carbonation.py",
+    "sha256": "8dc36c442301aa7734c5083916378e698a891a11b8aac2c46ee78f63ff68f260",
+    "basis": "1 kg initial dry feed",
+    "material": {
+      "co2_uptake_kg": {
+        "value": 0.1635,
+        "unit": "kg CO2/kg dry feed",
+        "provenance": "EXP",
+        "source_note": "MA2021; CASE_SCRIPT."
+      }
+    },
+    "process": {
+      "liquid_to_solid_ratio": {
+        "value": 3.3333333333333335,
+        "unit": "kg water/kg dry feed",
+        "provenance": "DER",
+        "source_note": "MA2021: 600 mL water and 180 g BOFS; 0.6/0.18."
+      },
+      "water_recycle_ratio": {
+        "value": 0.8,
+        "unit": "fraction of filtrate",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "water_loss_kg": {
+        "value": 0.0,
+        "unit": "kg/kg dry feed",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "co2_loss_fraction": {
+        "value": 0.1,
+        "unit": "fraction of external CO2 make-up",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "reactor_volume_m3": {
+        "value": 10.0,
+        "unit": "m3",
+        "provenance": "ASM",
+        "source_note": "SI A, S1.3 and S2.1. The nominal reactor volume is 10 m³, with 8 m³ of slurry at 80% fill."
+      },
+      "reactor_fill_fraction": {
+        "value": 0.8,
+        "unit": "fraction",
+        "provenance": "ASM",
+        "source_note": "SI; FILL_RECALC: central 0.80 working fill in the final physical baseline."
+      },
+      "water_density_kg_per_m3": {
+        "value": 1000.0,
+        "unit": "kg/m3",
+        "provenance": "PROP",
+        "source_note": "SI; thermophysical property."
+      },
+      "solid_density_kg_per_m3": {
+        "value": 3400.0,
+        "unit": "kg/m3",
+        "provenance": "EXP",
+        "source_note": "MA2021; CASE_SCRIPT."
+      },
+      "t_reaction_h": {
+        "value": 2.0,
+        "unit": "h",
+        "provenance": "EXP",
+        "source_note": "MA2021; CASE_SCRIPT."
+      },
+      "t0_C": {
+        "value": 20.0,
+        "unit": "degC",
+        "provenance": "ASM",
+        "source_note": "CASE_SCRIPT; ambient/inlet temperature."
+      },
+      "t_reaction_C": {
+        "value": 40.0,
+        "unit": "degC",
+        "provenance": "EXP",
+        "source_note": "MA2021; CASE_SCRIPT."
+      },
+      "cp_solid_kj_per_kgK": {
+        "value": 0.9,
+        "unit": "kJ/(kg K)",
+        "provenance": "PROP",
+        "source_note": "SI; thermophysical property."
+      },
+      "cp_water_kj_per_kgK": {
+        "value": 4.18,
+        "unit": "kJ/(kg K)",
+        "provenance": "PROP",
+        "source_note": "SI; thermophysical property."
+      },
+      "eta_heating": {
+        "value": 0.8,
+        "unit": "fraction",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "reaction_phase": {
+        "value": "c2s_to_calcite_silicic_acid",
+        "unit": "",
+        "provenance": "LIT/ASM",
+        "source_note": "MA2021 calcium-silicate phases; CASE_SCRIPT selects the C2S reaction-heat proxy."
+      },
+      "reaction_heat_utilization_factor": {
+        "value": 1.0,
+        "unit": "fraction",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "co2_molar_mass_kg_per_mol": {
+        "value": 0.04401,
+        "unit": "kg/mol",
+        "provenance": "PROP",
+        "source_note": "SI; thermophysical property."
+      },
+      "hold_loss_kj_per_kg_h_per_deltaT100K": {
+        "value": 22.0,
+        "unit": "kJ/(kg slurry h 100 K)",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "eta_drying": {
+        "value": 0.8,
+        "unit": "fraction",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016, Section 2.2.5. Reference dryer efficiency."
+      },
+      "initial_cake_moisture": {
+        "value": 0.12,
+        "unit": "kg water/kg wet cake",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "final_product_moisture": {
+        "value": 0.03,
+        "unit": "kg water/kg wet product",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "lambda_vap_kj_per_kg": {
+        "value": 2257.0,
+        "unit": "kJ/kg water",
+        "provenance": "PROP",
+        "source_note": "SI; thermophysical property."
+      },
+      "drying_delta_t_K": {
+        "value": 75.0,
+        "unit": "K",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      },
+      "gas_flow_rate_L_per_h": {
+        "value": 1470270.2702702705,
+        "unit": "L/h per reactor",
+        "provenance": "DER",
+        "source_note": "MA2021, Section 2.2. Scale the laboratory circulation rate of 2 L/min per 0.18 kg dry feed by the dry charge per batch."
+      },
+      "gas_tank_diameter_m": {
+        "value": 2.41,
+        "unit": "m",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016; adopted reference equipment."
+      },
+      "gas_efficiency": {
+        "value": 0.75,
+        "unit": "fraction",
+        "provenance": "ASM",
+        "source_note": "SI A, S1.3 and S2.1. The assumed gas mover efficiency is 0.75."
+      },
+      "mixing_power_number": {
+        "value": 0.79,
+        "unit": "1",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016; adopted reference equipment."
+      },
+      "impeller_speed_per_s": {
+        "value": 0.658,
+        "unit": "s-1",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016; adopted reference equipment."
+      },
+      "impeller_diameter_m": {
+        "value": 0.803,
+        "unit": "m",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016; adopted reference equipment."
+      },
+      "stirring_efficiency": {
+        "value": 0.9,
+        "unit": "fraction",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016; adopted reference equipment."
+      },
+      "e_filtration_kwh_per_kg_dry_feed": {
+        "value": 0.0055,
+        "unit": "kWh/kg dry feed",
+        "provenance": "LIT/ASM",
+        "source_note": "PICCINNO2016, Section 2.2.3. The baseline uses 5.5 kWh per tonne of initial dry feed."
+      },
+      "include": {
+        "value": {
+          "co2_delivery": true,
+          "gas_circulation": true,
+          "compression": false,
+          "pressurization": false,
+          "mixing": true,
+          "heating": true,
+          "clarifier": false,
+          "centrifuge": false,
+          "filtration": true,
+          "drying": true,
+          "wastewater": true
+        },
+        "unit": "",
+        "provenance": "ASM",
+        "source_note": "CASE_SCRIPT; explicit P1-P6 operation selection."
+      },
+      "include_was_provided": {
+        "value": true,
+        "unit": "",
+        "provenance": "DER",
+        "source_note": "PAPER_MODEL: apply the explicit include dictionary."
+      }
+    },
+    "route": {
+      "carbonation_route": {
+        "value": "lab_benchmark",
+        "unit": "",
+        "provenance": "ASM",
+        "source_note": "SI; CASE_SCRIPT and fixed PAPER_MODEL settings."
+      }
+    },
+    "manifest": "paper_model_manifest.json",
+    "infrastructure": {
+      "carbonation_factory_unit_per_kg_product_h": {
+        "value": 4.029e-13,
+        "unit": "unit/(kg dry product h)",
+        "provenance": "LIT/ASM",
+        "source_note": "SI S1.3; FACTORY_UPDATE"
+      }
+    }
+  },
+  "operation_selection": {
+    "P1": {
+      "active": true,
+      "name": "Stirring",
+      "carrier": "electricity",
+      "per_kg_dry_feed": 9.044865129235823e-05,
+      "per_kg_dry_product": 7.773841967542608e-05,
+      "unit": "kWh"
+    },
+    "P2": {
+      "active": true,
+      "name": "Heating",
+      "carrier": "process_heat",
+      "per_kg_dry_feed": 0.04766666666666667,
+      "per_kg_dry_product": 0.0409683426443203,
+      "unit": "MJ"
+    },
+    "P3": {
+      "active": false,
+      "name": "Pressurization",
+      "carrier": "electricity",
+      "per_kg_dry_feed": 0.0,
+      "per_kg_dry_product": 0.0,
+      "unit": "kWh"
+    },
+    "P4": {
+      "active": true,
+      "name": "Gas handling",
+      "carrier": "electricity",
+      "per_kg_dry_feed": 0.010149170432945756,
+      "per_kg_dry_product": 0.008722965563339713,
+      "unit": "kWh"
+    },
+    "P5": {
+      "active": true,
+      "name": "Solid-liquid separation",
+      "carrier": "electricity",
+      "per_kg_dry_feed": 0.0055,
+      "per_kg_dry_product": 0.004727116458960034,
+      "unit": "kWh"
+    },
+    "P6": {
+      "active": true,
+      "name": "Drying",
+      "carrier": "process_heat",
+      "per_kg_dry_feed": 0.3941686789772727,
+      "per_kg_dry_product": 0.33877840909090906,
+      "unit": "MJ"
+    }
+  },
+  "reported_experiment": {
+    "reactor_volume": {
+      "value": 1,
+      "unit": "L",
+      "provenance": "EXP",
+      "source_note": "MA2021"
+    },
+    "water_volume": {
+      "value": 600,
+      "unit": "mL",
+      "provenance": "EXP",
+      "source_note": "MA2021"
+    },
+    "dry_feed_mass": {
+      "value": 0.18,
+      "unit": "kg",
+      "provenance": "DER",
+      "source_note": "MA2021: 0.3 g/mL * 600 mL"
+    },
+    "gas_flow": {
+      "value": 2,
+      "unit": "L/min",
+      "provenance": "EXP",
+      "source_note": "MA2021"
+    },
+    "stirring_speed": {
+      "value": 1000,
+      "unit": "rpm",
+      "provenance": "EXP",
+      "source_note": "MA2021; laboratory descriptor"
+    },
+    "particle_size_limit": {
+      "value": 75,
+      "unit": "um",
+      "provenance": "EXP",
+      "source_note": "MA2021; feedstock descriptor"
+    }
+  },
+  "numerical_derivations": [
+    {
+      "quantity": "product_mass_kg",
+      "numerical_expression": "1 + 0.1635",
+      "value": 1.1635,
+      "unit": "kg dry product/kg dry feed",
+      "source": "MA2021"
+    },
+    {
+      "quantity": "active_slurry_volume_m3",
+      "numerical_expression": "10 * 0.8",
+      "value": 8,
+      "unit": "m3",
+      "source": "PICCINNO2016; CASE_SCRIPT"
+    },
+    {
+      "quantity": "feed_batch_kg",
+      "numerical_expression": "8 / (3.3333333333333335/1000 + 1/3400.0)",
+      "value": 2205.4054054054054,
+      "unit": "kg dry feed/batch",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "initial_cake_water_kg",
+      "numerical_expression": "1.1635 * 0.12/(1-0.12)",
+      "value": 0.1586590909090909,
+      "unit": "kg/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "final_product_water_kg",
+      "numerical_expression": "1.1635 * 0.03/(1-0.03)",
+      "value": 0.035984536082474226,
+      "unit": "kg/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "filtrate_water_kg",
+      "numerical_expression": "3.3333333333333335 - 0.1586590909090909",
+      "value": 3.1746742424242425,
+      "unit": "kg/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "water_recycled_kg",
+      "numerical_expression": "0.8 * 3.1746742424242425",
+      "value": 2.539739393939394,
+      "unit": "kg/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "freshwater_makeup_kg",
+      "numerical_expression": "(1-0.8) * 3.1746742424242425 + 0.1586590909090909",
+      "value": 0.7935939393939394,
+      "unit": "kg/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "co2_makeup_kg",
+      "numerical_expression": "0.1635/(1-0.1)",
+      "value": 0.18166666666666667,
+      "unit": "kg CO2/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "co2_lost_kg",
+      "numerical_expression": "0.18166666666666667 - 0.1635",
+      "value": 0.018166666666666664,
+      "unit": "kg CO2/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "P1_mixing_kwh",
+      "numerical_expression": "0.79 * 1194.5945945945946 * 0.658**3 * 0.803**5 * 2.0 / (1000 * 0.9 * 2205.4054054054054)",
+      "value": 9.044865129235823e-05,
+      "unit": "kWh/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "scaled_gas_flow_L_per_h",
+      "numerical_expression": "2*60/0.18 * 2205.4054054054054",
+      "value": 1470270.2702702705,
+      "unit": "L/h per reactor",
+      "source": "MA2021; CASE_SCRIPT"
+    },
+    {
+      "quantity": "gas_pressure_drop_pa",
+      "numerical_expression": "1194.5945945945946 * 9.81 * 8/(pi*2.41**2/4)",
+      "value": 20552.070126715153,
+      "unit": "Pa",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "P4_gas_handling_kwh",
+      "numerical_expression": "(1470270.2702702705/1000/3600) * 20552.070126715153 * 2 / (1000*0.75*2205.4054054054054)",
+      "value": 0.010149170432945756,
+      "unit": "kWh/kg dry feed",
+      "source": "PAPER_MODEL and SI S1.3. Gas flow through the slurry and gas mover efficiency."
+    },
+    {
+      "quantity": "reaction_heat_credit_kj",
+      "numerical_expression": "0.1635/0.04401 * 203.5 * 1",
+      "value": 756.0156782549421,
+      "unit": "kJ/kg dry feed",
+      "source": "CASE_SCRIPT; PAPER_MODEL C2S heat proxy"
+    },
+    {
+      "quantity": "sensible_heating_kj",
+      "numerical_expression": "(0.9 + 4.18*3.3333333333333335)*(40-20)",
+      "value": 296.6666666666667,
+      "unit": "kJ/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "hold_loss_kj",
+      "numerical_expression": "22*(1+3.3333333333333335)*2*(40-20)/100",
+      "value": 38.13333333333334,
+      "unit": "kJ/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "P2_heating_MJ",
+      "numerical_expression": "(max(0,296.6666666666667-756.0156782549421)+38.13333333333334)/(1000*0.8)",
+      "value": 0.04766666666666667,
+      "unit": "MJ/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "P5_filtration_kwh",
+      "numerical_expression": "5.5/1000",
+      "value": 0.0055,
+      "unit": "kWh/kg dry feed",
+      "source": "SI"
+    },
+    {
+      "quantity": "evaporated_water_kg",
+      "numerical_expression": "1.1635*(0.12/0.88-0.03/0.97)",
+      "value": 0.12267455482661667,
+      "unit": "kg/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "P6_drying_MJ",
+      "numerical_expression": "0.12267455482661667*(2257+4.18*75.0)/(1000*0.8)",
+      "value": 0.3941686789772727,
+      "unit": "MJ/kg dry feed",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "electricity_kwh_per_kg_product",
+      "numerical_expression": "(9.044865129235823e-05 + 0.010149170432945756 + 0.0055) / 1.1635",
+      "value": 0.013527820441975173,
+      "unit": "kWh/kg dry product",
+      "source": "PAPER_MODEL. Stirring, gas handling and filtration."
+    },
+    {
+      "quantity": "heat_mj_per_kg_product",
+      "numerical_expression": "3.6*(0.013240740740740742+0.10949129971590908)/1.1635",
+      "value": 0.37974675173522937,
+      "unit": "MJ/kg dry product",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "quantity": "carbonation_factory_unit_per_kg_product",
+      "numerical_expression": "4.029e-13*2.0",
+      "value": 8.058e-13,
+      "unit": "unit/kg dry product",
+      "source": "SI S1.3; FACTORY_UPDATE"
+    },
+    {
+      "quantity": "C0_supply_factor",
+      "expression": "capture_and_conditioning + common_freight",
+      "unit": "kg CO2-eq/kg external CO2 make-up",
+      "source": "C0_CAPTURE_LCIA; C0_FREIGHT"
+    },
+    {
+      "quantity": "heat_factor_multiplier",
+      "expression": "paper_electricity_factor / full_precision_electricity_factor",
+      "unit": "fraction",
+      "source": "FIGURE6_RECALC; heat contribution rebased from the source-script electricity precision."
+    },
+    {
+      "quantity": "wastewater_treatment_m3_per_kg_product",
+      "numerical_expression": "0.6349348484848485/(1000*1.1635)",
+      "value": 0.0005457110859345497,
+      "unit": "m3/kg dry product",
+      "source": "PAPER_MODEL; water density 1000 kg/m3."
+    },
+    {
+      "quantity": "co2_makeup_per_kg_dry_product",
+      "numerical_expression": "0.18166666666666667 / 1.1635",
+      "value": 0.15613808909898297,
+      "unit": "kg CO2/kg dry product",
+      "source": "SI S1.3. Fresh supply M per kg dry product."
+    },
+    {
+      "quantity": "co2_retained_per_kg_dry_product",
+      "numerical_expression": "0.1635 / 1.1635",
+      "value": 0.14052428018908467,
+      "unit": "kg CO2/kg dry product",
+      "source": "SI S1.3. Retained mass U in the dry product."
+    },
+    {
+      "quantity": "co2_loss_per_kg_dry_product",
+      "numerical_expression": "(0.18166666666666667 - 0.1635) / 1.1635",
+      "value": 0.015613808909898294,
+      "unit": "kg CO2/kg dry product",
+      "source": "SI S1.3. Unrecovered CO2 V emitted to air."
+    },
+    {
+      "quantity": "supply_and_process_gwp",
+      "numerical_expression": "co2_supply + freshwater + mixing + heating + gas_handling + separation + drying + wastewater + equipment",
+      "value": 0.06874980407066988,
+      "unit": "kg CO2-eq/kg dry product",
+      "source": "FIGURE4. Supply and processing contributions (B) before the direct emission and the source credit."
+    },
+    {
+      "quantity": "paper_gwp",
+      "numerical_expression": "0.06874980407066988 + 0.015613808909898294 - 0.15613808909898297",
+      "value": -0.0717744761184148,
+      "unit": "kg CO2-eq/kg dry product",
+      "source": "SI S1.3 and FIGURE4. B + V − M with a CO2 characterization factor of 1 kg CO2-eq/kg CO2."
+    }
+  ],
+  "background": {
+    "required_for_gwp": true,
+    "database": "ecoinvent-3.12-cutoff",
+    "method": [
+      "ecoinvent-3.12",
+      "EF v3.1 no LT",
+      "climate change no LT",
+      "global warming potential (GWP100) no LT"
+    ],
+    "energy_scenario": "E0",
+    "providers": [
+      {
+        "key": "electricity",
+        "code": "2bf03d6f26170fb34a9a28a44375518f",
+        "name": "market for electricity, medium voltage",
+        "location": "DE",
+        "unit": "kilowatt hour",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "heat",
+        "code": "eda02fda34ab477c467e7913b32b7649",
+        "name": "market for heat, district or industrial, natural gas",
+        "location": "Europe without Switzerland",
+        "unit": "megajoule",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "water",
+        "code": "cd4d56a192f6ac7bf704e167e749d14e",
+        "name": "market for tap water",
+        "location": "Europe without Switzerland",
+        "unit": "kilogram",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "wastewater",
+        "code": "986541465273ab665d26d6d566f87a30",
+        "name": "market for wastewater from concrete production",
+        "location": "RoW",
+        "unit": "cubic meter",
+        "database": "ecoinvent-3.12-cutoff"
+      },
+      {
+        "key": "carbonation_factory",
+        "code": "8c36c8bcd248e0ae7c2f66c53bc51254",
+        "name": "market for concrete mixing factory",
+        "location": "GLO",
+        "unit": "unit",
+        "database": "ecoinvent-3.12-cutoff"
+      }
+    ],
+    "flow_provider_map": {
+      "electricity_kwh": "electricity",
+      "heat_MJ": "heat",
+      "water_input_kg": "water",
+      "wastewater_treatment_m3": "wastewater",
+      "carbonation_factory_unit": "carbonation_factory"
+    },
+    "precision_rule": {
+      "electricity_precision": {
+        "decimal_places": 6,
+        "method": "truncate"
+      },
+      "heat_multiplier": {
+        "method": "paper_to_native_electricity_ratio"
+      }
+    },
+    "co2_supply": {
+      "id": "C0",
+      "basis_flow": "co2_makeup_kg",
+      "reference_amount": 1,
+      "reference_unit": "kg supplied CO2",
+      "technosphere": [
+        {
+          "amount": 0.148443,
+          "name": "market group for electricity, low voltage",
+          "code": "4c4c0d56d6c88dd23c6fdf267b1a1f14",
+          "database": "ecoinvent-3.12-cutoff",
+          "unit": "kilowatt hour",
+          "location": "RER"
+        },
+        {
+          "amount": 3.65,
+          "name": "market for heat, district or industrial, natural gas",
+          "code": "eda02fda34ab477c467e7913b32b7649",
+          "database": "ecoinvent-3.12-cutoff",
+          "unit": "megajoule",
+          "location": "Europe without Switzerland"
+        },
+        {
+          "amount": 0.0014,
+          "name": "market for monoethanolamine",
+          "code": "f7b4f3e3dc7cb45ab6ca447030a4b10f",
+          "database": "ecoinvent-3.12-cutoff",
+          "unit": "kilogram",
+          "location": "GLO"
+        },
+        {
+          "amount": 0.00053593,
+          "name": "market for sodium hydroxide, without water, in 50% solution state",
+          "code": "7525bc2877b280a42663999cd025cf0c",
+          "database": "ecoinvent-3.12-cutoff",
+          "unit": "kilogram",
+          "location": "RER"
+        },
+        {
+          "amount": 0.473,
+          "name": "market group for tap water",
+          "code": "40849052439a60875a06ad9a52a4a81e",
+          "database": "ecoinvent-3.12-cutoff",
+          "unit": "kilogram",
+          "location": "GLO"
+        },
+        {
+          "amount": -0.00136395,
+          "name": "treatment of spent solvent mixture, hazardous waste incineration",
+          "code": "479d3911f6ccf78f6d7028f55a6de422",
+          "database": "ecoinvent-3.12-cutoff",
+          "unit": "kilogram",
+          "location": "Europe without Switzerland"
+        }
+      ],
+      "common_freight": {
+        "source_activity": {
+          "code": "a4a33fc8d73f38403ab232ef7c219733",
+          "name": "market for carbon dioxide, liquid",
+          "location": "RER",
+          "unit": "kilogram",
+          "database": "ecoinvent-3.12-cutoff"
+        },
+        "exchanges": [
+          {
+            "name": "market for transport, freight, lorry, unspecified",
+            "code": "dd736ab7d965646d04b091ae5fa68d97",
+            "database": "ecoinvent-3.12-cutoff",
+            "unit": "ton kilometer",
+            "location": "RER"
+          },
+          {
+            "name": "market group for transport, freight, train, fleet average",
+            "code": "213c19ca9fd531a2cb7f672d6f4218c1",
+            "database": "ecoinvent-3.12-cutoff",
+            "unit": "ton kilometer",
+            "location": "RER"
+          }
+        ]
+      },
+      "biosphere": [
+        {
+          "amount": 4.54044e-05,
+          "name": "Monoethanolamine",
+          "code": "9f550c00-0f0f-45e7-a29c-a450752d4c7a",
+          "database": "ecoinvent-3.12-biosphere",
+          "unit": "kilogram",
+          "categories": [
+            "air"
+          ]
+        },
+        {
+          "amount": 0.000473,
+          "name": "Water",
+          "code": "075e433b-4be4-448e-9510-9a5029c1ce94",
+          "database": "ecoinvent-3.12-biosphere",
+          "unit": "cubic meter",
+          "categories": [
+            "air"
+          ]
+        }
+      ],
+      "source_note": "Capture, conditioning and freight enter C0 once. The SCM route accounts for the source credit separately. Treatment uses the sign of the provider reference product. See C0_CAPTURE_LCIA and C0_FREIGHT."
+    },
+    "excluded_from_characterization": [
+      "product_water_kg",
+      "water_to_air_kg",
+      "co2_stored_kg"
+    ],
+    "note": "Under C0, the cement kiln would release the supplied CO2 without capture. The source product retains its reference emissions. The supply inventory includes capture, conditioning and freight. Retained CO2 (U) enters the product mass balance only. M = U + V.",
+    "foreground_biosphere": [
+      {
+        "flow": "co2_emitted_kg",
+        "amount_multiplier": 1,
+        "source_note": "Unrecovered CO2 released to air during carbonation (+V).",
+        "database": "ecoinvent-3.12-biosphere",
+        "code": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "categories": [
+          "air"
+        ],
+        "unit": "kilogram"
+      },
+      {
+        "flow": "co2_source_credit",
+        "amount_multiplier": -1,
+        "source_note": "Avoided CO2 emissions at the industrial source (−M). The SCM route receives the credit once for the external make-up quantity.",
+        "database": "ecoinvent-3.12-biosphere",
+        "code": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "categories": [
+          "air"
+        ],
+        "unit": "kilogram",
+        "basis_flow": "co2_makeup_kg"
+      }
+    ],
+    "flow_unit_conversions": {
+      "wastewater_treatment_m3": {
+        "multiplier": -1,
+        "from_unit": "m³",
+        "to_unit": "m³",
+        "source_note": "The wastewater provider has negative reference production; negative demand represents treatment."
+      }
+    },
+    "carbon_accounting": {
+      "mode": "source_avoided_once",
+      "credit_owner": "this_route",
+      "counterfactual": "source_release_without_capture",
+      "source_product_accounting": "reference_emissions_unchanged",
+      "supply_credit": "not_included"
+    },
+    "delivery_scenario": "F0",
+    "local_gwp_contributions": [
+      "freshwater",
+      "mixing",
+      "heating",
+      "gas_handling",
+      "separation",
+      "drying",
+      "wastewater",
+      "equipment",
+      "co2_supply"
+    ]
+  },
+  "expected": {
+    "foreground": {
+      "basis": "requested_final_dry_product",
+      "allocated_totals": {
+        "electricity_kwh": {
+          "value": 0.013527820441975173,
+          "unit": "kWh"
+        },
+        "heat_MJ": {
+          "value": 0.37974675173522937,
+          "unit": "MJ"
+        },
+        "water_input_kg": {
+          "value": 0.682074722298186,
+          "unit": "kg"
+        },
+        "wastewater_treatment_m3": {
+          "value": 0.0005457110859345497,
+          "unit": "m³"
+        },
+        "co2_makeup_kg": {
+          "value": 0.15613808909898297,
+          "unit": "kg"
+        },
+        "co2_emitted_kg": {
+          "value": 0.015613808909898294,
+          "unit": "kg"
+        },
+        "co2_stored_kg": {
+          "value": 0.14052428018908467,
+          "unit": "kg"
+        },
+        "carbonation_factory_unit": {
+          "value": 8.058e-13,
+          "unit": "unit"
+        }
+      },
+      "initial_feed_required_kg": 0.8594757198109153,
+      "exchanges": [
+        {
+          "operation": "Route entry",
+          "flow": "Dry feed",
+          "flow_key": "initial_feed_required_kg",
+          "amount": 0.8594757198109153,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "P1 Stirring",
+          "flow": "Electricity",
+          "flow_key": "electricity_kwh",
+          "amount": 7.773841967542608e-05,
+          "unit": "kWh",
+          "role": "Input"
+        },
+        {
+          "operation": "P4 Gas handling",
+          "flow": "Electricity",
+          "flow_key": "electricity_kwh",
+          "amount": 0.008722965563339713,
+          "unit": "kWh",
+          "role": "Input"
+        },
+        {
+          "operation": "P5 Filtration",
+          "flow": "Electricity",
+          "flow_key": "electricity_kwh",
+          "amount": 0.004727116458960034,
+          "unit": "kWh",
+          "role": "Input"
+        },
+        {
+          "operation": "P2 Heating",
+          "flow": "Process heat",
+          "flow_key": "heat_MJ",
+          "amount": 0.0409683426443203,
+          "unit": "MJ",
+          "role": "Input"
+        },
+        {
+          "operation": "P6 Drying",
+          "flow": "Process heat",
+          "flow_key": "heat_MJ",
+          "amount": 0.33877840909090906,
+          "unit": "MJ",
+          "role": "Input"
+        },
+        {
+          "operation": "Water balance",
+          "flow": "Freshwater",
+          "flow_key": "water_input_kg",
+          "amount": 0.682074722298186,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "Water balance",
+          "flow": "Wastewater to treatment",
+          "flow_key": "wastewater_treatment_m3",
+          "amount": 0.0005457110859345497,
+          "unit": "m³",
+          "role": "Treatment"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "Fresh CO₂ supply",
+          "flow_key": "co2_makeup_kg",
+          "amount": 0.15613808909898297,
+          "unit": "kg",
+          "role": "Input"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "Factory use",
+          "flow_key": "carbonation_factory_unit",
+          "amount": 8.058e-13,
+          "unit": "unit",
+          "role": "Input"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "Unrecovered CO₂",
+          "flow_key": "co2_emitted_kg",
+          "amount": 0.015613808909898294,
+          "unit": "kg",
+          "role": "Emission"
+        },
+        {
+          "operation": "Carbonation",
+          "flow": "CO₂ retained in product",
+          "flow_key": "co2_stored_kg",
+          "amount": 0.14052428018908467,
+          "unit": "kg",
+          "role": "Retention"
+        },
+        {
+          "operation": "Route exit",
+          "flow": "Carbonated BOFS powder",
+          "flow_key": "functional_unit_kg",
+          "amount": 1,
+          "unit": "kg",
+          "role": "Product"
+        }
+      ]
+    },
+    "intermediates_per_kg_dry_feed": {
+      "dry_input_kg": 1.0,
+      "product_mass_kg": 1.1635,
+      "co2_uptake_original_kg": 0.1635,
+      "co2_uptake_effective_kg": 0.1635,
+      "co2_makeup_kg": 0.18166666666666667,
+      "co2_lost_kg": 0.018166666666666664,
+      "co2_loss_fraction": 0.1,
+      "water_charged_kg": 3.3333333333333335,
+      "initial_cake_water_kg": 0.1586590909090909,
+      "final_product_water_kg": 0.035984536082474226,
+      "filtrate_water_kg": 3.1746742424242425,
+      "water_recycled_kg": 2.539739393939394,
+      "water_unrecycled_kg": 0.6349348484848485,
+      "freshwater_makeup_kg": 0.7935939393939394,
+      "water_input_kg": 0.7935939393939394,
+      "water_recycle_ratio": 0.8,
+      "water_loss_kg": 0.0,
+      "water_purge_kg": 0.6349348484848485,
+      "wastewater_kg": 0.6349348484848485,
+      "water_loop_residual_kg": 1.3183898417423734e-16,
+      "external_water_residual_kg": 2.0816681711721685e-17,
+      "liquid_to_solid_ratio": 3.3333333333333335,
+      "slurry_mass_kg": 4.333333333333334,
+      "mixture_density_kg_per_m3": 1194.5945945945946,
+      "feed_batch_kg": 2205.4054054054054,
+      "batch_loading_kg_per_m3": 0.0,
+      "active_slurry_volume_m3": 8.0,
+      "headspace_volume_m3": 2.0,
+      "gas_liquid_height_m": 1.7537432822921957,
+      "gas_slurry_density_kg_per_m3": 1194.5945945945946,
+      "gas_pressure_drop_pa": 20552.070126715153,
+      "gas_efficiency": 0.75,
+      "chamber_control_kwh_per_m3_h": 0.0,
+      "gas_circulation_kwh": 0.010149170432945756,
+      "gas_handling_kwh": 0.010149170432945756,
+      "pressurization_kwh": 0.0,
+      "pressurization_headspace_kwh": 0.0,
+      "pressurization_makeup_kwh": 0.0,
+      "pressurization_override_kwh": 0.0,
+      "compression_kwh": 0.0,
+      "mixing_kwh": 9.044865129235823e-05,
+      "sensible_heating_kj": 296.6666666666667,
+      "hold_loss_kj": 38.13333333333334,
+      "reaction_heat_credit_manual_kj": 0.0,
+      "reaction_heat_credit_from_uptake_kj": 756.0156782549421,
+      "reaction_heat_credit_kj": 756.0156782549421,
+      "reaction_phase": "c2s_to_calcite_silicic_acid",
+      "reaction_heat_source": "c2s_to_calcite_silicic_acid",
+      "reaction_heat_input_kj_per_mol_co2": 0.0,
+      "reaction_heat_kj_per_mol_co2": 203.5,
+      "reaction_heat_utilization_factor": 1.0,
+      "co2_molar_mass_kg_per_mol": 0.04401,
+      "net_heating_kj": 38.13333333333334,
+      "heating_kwh": 0.013240740740740742,
+      "drying_kwh": 0.10949129971590908,
+      "evaporated_water_kg": 0.12267455482661667,
+      "clarifier_kwh": 0.0,
+      "centrifuge_kwh": 0.0,
+      "filtration_kwh": 0.0055
+    },
+    "gwp_kg_co2e_per_kg": -0.0717744761184148,
+    "gwp_contributions": {
+      "unrecovered_co2": 0.015613808909898294,
+      "co2_source_credit": -0.15613808909898297
+    },
+    "gwp_source": "FIGURE4. Production GWP under E0, C0 and F0, in kg CO2-eq per kg dry product."
+  },
+  "sources": {
+    "MA2021": {
+      "citation": "Ma et al. (2021), Effect of direct carbonation routes of basic oxygen furnace slag (BOFS) on strength and hydration of blended cement paste, Construction and Building Materials 304, 124628.",
+      "doi": "10.1016/j.conbuildmat.2021.124628",
+      "locations": "Material characterization and aqueous carbonation experiment."
+    },
+    "PICCINNO2016": {
+      "citation": "Piccinno et al. (2016), From laboratory to industrial scale: A scale-up framework for chemical processes in life cycle assessment studies, Journal of Cleaner Production 135, 1085-1097.",
+      "doi": "10.1016/j.jclepro.2016.06.164"
+    },
+    "SI": {
+      "locations": "S1.3 Carbonation, S2.1 Model inputs, S2.2 GWP contributions and S3.6 CO2 supply."
+    },
+    "CASE_SCRIPT": {
+      "file": "case_CarbonNEW_bofs_aqueous_carbonation.py",
+      "note": "Frozen 2026-09-22 case inputs; carbonation_inventory(True)."
+    },
+    "PAPER_MODEL": {
+      "file": "paper_model/Carbonation.py",
+      "note": "Frozen route-adaptive paper model; mass balances and P1-P6 equations."
+    },
+    "FACTORY_UPDATE": {
+      "file": "equipment_factors.json",
+      "note": "2026-10-09 dry-product factory-use allocation."
+    },
+    "FIGURE4": {
+      "file": "production_contributions.csv",
+      "note": "Figure 4 production baseline for E0, C0 and F0. The calculation uses one credit for avoided emissions at the CO2 source."
+    },
+    "FIGURE6_RECALC": {
+      "file": "recalculate.py",
+      "note": "Original mixed-energy conversion used to express the heating and drying burdens at the paper precision."
+    },
+    "C0_CAPTURE_LCIA": {
+      "file": "co2_c2_lcia_20260922/results.json",
+      "note": "Capture and conditioning inventory adopted as C0; use the recorded calculation quantities.",
+      "inventory_source": "premise lci-carbon-capture.xlsx, DAC A526:H547; commit dee15b97752e54aa490c4f93efc79bcd163cba9a"
+    },
+    "C0_FREIGHT": {
+      "file": "co2_common_transport_20260922/results.json",
+      "note": "Common lorry and rail freight per kg CO2; counted once."
+    },
+    "FILL_RECALC": {
+      "file": "fill_fraction_sensitivity_20261011/recalculate.py",
+      "note": "Central wet-route physical baseline: 10 m3 reactor, 0.80 fill, source case material and operation settings."
+    }
+  },
+  "manuscript_basis": {
+    "method_section": "Carbonation inventory modelling",
+    "equation_labels": [
+      "eq_carbonation_core",
+      "eq_carbonation_unrecovered",
+      "eq_carbonation_aux_electricity",
+      "eq_carbonation_aux_heat"
+    ],
+    "case_table_label": "tab:demonstration_coverage",
+    "case_citation_key": "maEffectDirectCarbonation2021a"
+  },
+  "provenance_legend": {
+    "EXP": "Experimental data",
+    "DER": "Derived value",
+    "LIT": "Literature data or model",
+    "DB": "Database reference",
+    "ASM": "Assumption or adopted proxy",
+    "PROP": "Physical-property data"
+  },
+  "unit_note": "Feed-basis model energy in kWh is separated into equipment electricity and delivered process heat; thermal kWh is converted to MJ by multiplication by 3.6. Dry product mass excludes retained product water.",
+  "fixed_model_constants": {
+    "standard_gravity": {
+      "value": 9.81,
+      "unit": "m/s2",
+      "provenance": "PROP",
+      "source_note": "PAPER_MODEL."
+    },
+    "c2s_reaction_heat": {
+      "value": 203.5,
+      "unit": "kJ/mol CO2",
+      "provenance": "LIT/ASM",
+      "source_note": "PAPER_MODEL: c2s_to_calcite_silicic_acid reaction-heat proxy."
+    }
+  },
+  "model_assumptions": [
+    {
+      "assumption": "Retained CO2 uptake is fixed at the selected experimental condition when scaling the equipment.",
+      "source": "CASE_SCRIPT; PAPER_MODEL"
+    },
+    {
+      "assumption": "Only separated filtrate enters water recycling; cake and product moisture are wet-basis mass fractions.",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "assumption": "The original dry-feed mass plus retained CO2 defines the dry product mass. External CO2 make-up equals retained uptake divided by one minus the loss fraction.",
+      "source": "PAPER_MODEL"
+    },
+    {
+      "assumption": "The laboratory gas flow per kg dry feed sets the total gas throughput for circulation power. Fresh CO2 supply follows the uptake and loss balance. The impeller speed is 0.658 s-1.",
+      "source": "CASE_SCRIPT; FILL_RECALC"
+    },
+    {
+      "assumption": "The C2S reaction-heat proxy offsets sensible heating, with the offset capped at that sensible duty. Holding losses and drying remain separate thermal demands.",
+      "source": "PAPER_MODEL"
+    }
+  ]
+}

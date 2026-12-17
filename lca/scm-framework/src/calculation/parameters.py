@@ -120,6 +120,7 @@ class Parameters:
 
 
 def calculation_schema():
+    from src.boundary import BOUNDARY_FIELDS, BOUNDARY_VERSION
     from .input_catalogue import input_libraries
     from .process_settings.carbonation import (GENERAL_CONDITION_SPECS, GENERAL_VARIANT,
         INPUT_DEFAULTS_VERSION, carbonation_defaults_library)
@@ -130,6 +131,7 @@ def calculation_schema():
     from .process_settings.thermal_activation import THERMAL_SPECS
     return {
         "schema_version": "1.6",
+        "boundary": {"version": BOUNDARY_VERSION, "material_fields": BOUNDARY_FIELDS},
         "input_defaults_version": INPUT_DEFAULTS_VERSION,
         "processes": {
             name: {"status": "implemented", "parameters": {code: asdict(spec) for code, spec in specs.items()}}

@@ -1,0 +1,131 @@
+{
+  "code": "CSS-PWC",
+  "study": "Meng et al. (2026)",
+  "figure": "5d",
+  "source": "Meng et al. (2026)",
+  "notes": "Batch masses in kg. Absolute-volume conversion assumes zero air. Assumed sand-to-binder ratio 3 and w/b = 0.50 on a 1 kg binder basis. 30% replacement by mass. Assumed CSS density 3000 kg/m³.",
+  "role": "alternative",
+  "reference_code": "CSS-PC",
+  "scm_case": "CSS-PWC",
+  "recipe_id": "4b9613ef-76bc-4b7c-83bc-6f4aacb50c90",
+  "recipe_input": {
+    "air_percent": 0,
+    "amounts": {
+      "cement": 0.7,
+      "sand": 3.0,
+      "scm": 0.3,
+      "water": 0.5
+    },
+    "basis": "batch",
+    "cement_code": "ea3191cedb8935ec50f021eb7680c890",
+    "densities": {
+      "cement": 3150,
+      "sand": 2650,
+      "scm": 3000.0,
+      "water": 1000
+    },
+    "include_preparation": true,
+    "name": "Paper · CSS-PWC · Carbonated steel slag mortar",
+    "performance_tests": [
+      {
+        "curing": "",
+        "exposure_days": null,
+        "matches_recipe": true,
+        "property": "compressive_strength",
+        "property_name": "",
+        "source": "Meng et al. (2026)",
+        "specimen": "",
+        "test_age_days": 28,
+        "test_method_conditions": "",
+        "unit": "MPa",
+        "value": 49.3466
+      }
+    ],
+    "preparation_mode": "mixing",
+    "scm_item_id": "063da0b8-1cdd-46cb-a39b-eea470d1a819",
+    "scm_transport": {
+      "enabled": false
+    },
+    "specimen_class": "mortar",
+    "volume_mode": "absolute"
+  },
+  "method": [
+    "ecoinvent-3.12",
+    "EF v3.1 no LT",
+    "climate change no LT",
+    "global warming potential (GWP100) no LT"
+  ],
+  "background": "ecoinvent 3.12 cut-off",
+  "result": {
+    "basis": "batch",
+    "batch_volume_m3": 0.0019542976939203355,
+    "water_binder_ratio": 0.5,
+    "binder_kg_m3": 511.69276979189016,
+    "fresh_density_kg_m3": 2302.6174640635054,
+    "performance": {
+      "age_days": 28.0,
+      "note": "Within-specimen-class screening only; not proof of performance equivalence.",
+      "strength_mpa": 49.3466,
+      "tests": [
+        {
+          "curing": "",
+          "exposure_days": null,
+          "matches_recipe": true,
+          "property": "compressive_strength",
+          "property_name": "",
+          "source": "Meng et al. (2026)",
+          "specimen": "",
+          "test_age_days": 28.0,
+          "test_method_conditions": "",
+          "unit": "MPa",
+          "value": 49.3466
+        }
+      ]
+    },
+    "ingredients": [
+      {
+        "ingredient": "cement",
+        "mass_kg_m3": 358.1849388543231
+      },
+      {
+        "ingredient": "scm",
+        "mass_kg_m3": 153.50783093756704
+      },
+      {
+        "ingredient": "sand",
+        "mass_kg_m3": 1535.0783093756704
+      },
+      {
+        "ingredient": "water",
+        "mass_kg_m3": 255.84638489594508
+      }
+    ],
+    "ok": true,
+    "background_fingerprint": "0f9b12282a8eec07e2f080e2fd1ffcafff6136cc1096ee999d667443edb0f413",
+    "energy_scenario_version": "paired-energy-2026-10-v2",
+    "input_defaults_version": "carbonation-route-specific-fill-2026-10-v5",
+    "specimen_class": "mortar",
+    "scm_replacement_fraction": 0.3,
+    "scm_transport": {
+      "gwp_kg_co2e_batch": 0,
+      "gwp_kg_co2e_m3": 0,
+      "included": false
+    },
+    "volume_note": "Density-based absolute-volume closure; conditional estimate, not measured fresh volume.",
+    "warnings": [
+      "SCM delivery is excluded from this recipe. Any inbound transport recorded in the saved SCM remains in the SCM ingredient.",
+      "Delivery of other ingredients, unlisted admixtures, curing/use-stage and end-of-life burdens are excluded.",
+      "Default densities are conversion assumptions. Replace them with measured values where available."
+    ],
+    "preparation": {
+      "included": true,
+      "mode": "mixing"
+    }
+  },
+  "figure_5": {
+    "gwp_kg_co2e_m3": 294.660702674916,
+    "strength_28d_mpa": 49.3466,
+    "index_kg_co2e_m3_mpa": 5.971246300148663
+  },
+  "study_doi": "10.1016/j.conbuildmat.2026.146633"
+}

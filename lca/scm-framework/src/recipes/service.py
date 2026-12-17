@@ -6,7 +6,9 @@ from uuid import uuid4
 from src.db import get_connection
 from src.calculation.process_settings.carbonation import INPUT_DEFAULTS_VERSION
 from src.repositories.project_repository import get_project
-from .calculation import calculate_recipe, characterize_scm, number, scm_foreground
+from . import examples
+from .calculation import calculate_recipe, characterize_scm, number, scm_foreground, require_snapshot_boundary
+from .comparison import compare_recipes
 from .electricity_scenarios import ENERGY_SCENARIO_VERSION
 from .model_contract import IncompatibleModelError, require_current_settings
 
@@ -22,11 +24,18 @@ def name_from(payload):
     return name.strip()
 
 
-def material(row, detail=True):
+def material(row, detail=True, *, study=None):
     if row is None:
         return None
     item = dict(row)
     snapshot = json.loads(item.pop('snapshot_json'))
+    if study and snapshot.get('gwp_basis') != 'figure_4':
+        # Show the paper result on older installations without migrating the database.
+        doc = examples._read('production', study['scm_case'])
+        if (doc.get('scm_item_id') == item['id'] and doc.get('project_id') == study['project_id']
+                and 'figure_4_gwp_kg_co2e_per_kg' in doc):
+            snapshot = examples.material_snapshot(doc, snapshot['source_project'])
+            item['snapshot_hash'] = hashlib.sha256(encoded(snapshot).encode()).hexdigest()
     settings = require_current_settings(
         (snapshot.get('pathway') or {}).get('lca_settings'), label=f'Saved SCM material {item["id"]}')
     transport = snapshot.get('transport', [])
@@ -40,6 +49,22 @@ def material(row, detail=True):
     item['method'] = snapshot['method']
     item['background_fingerprint'] = snapshot.get('background_fingerprint')
     item['boundary'] = snapshot['boundary']
+    # Personal snapshots retain their original boundary and hash.
+    item['boundary_record'] = snapshot.get('boundary_record')
+    # Read the ledger that belongs to this immutable score, including in history
+    # lists. Missing historical metadata stays missing; never apply today's
+    # selected accounting mode to an already characterized material.
+    item['carbon_accounting'] = snapshot.get('carbon_accounting')
+    item['carbon_accounting_version'] = snapshot.get('carbon_accounting_version')
+    item['co2_source'] = snapshot.get('co2_source')
+    item['co2_source_label'] = snapshot.get('co2_source_label')
+    issues = []
+    try:
+        require_snapshot_boundary(snapshot)
+    except ValueError as exc:
+        issues.append(str(exc))
+    item['ready_for_recipe'] = not issues
+    item['issues'] = issues
     item['source_project'] = snapshot.get('source_project')
     item['transport'] = snapshot.get('transport', [])
     item['electricity_source'] = snapshot.get('electricity_source')
@@ -56,15 +81,17 @@ def get_material(item_id):
     if not isinstance(item_id, str):
         return None
     with get_connection() as conn:
-        return material(conn.execute('SELECT * FROM scm_items WHERE id=?', (item_id,)).fetchone())
+        study = examples.saved_entries(conn, 'scm_item_id', candidate=item_id).get(item_id)
+        return material(conn.execute('SELECT * FROM scm_items WHERE id=?', (item_id,)).fetchone(), study=study)
 
 
 def list_materials():
     with get_connection() as conn:
         items = []
+        studies = examples.saved_entries(conn, 'scm_item_id')
         for row in conn.execute('SELECT * FROM scm_items ORDER BY created_at DESC,rowid DESC'):
             try:
-                items.append(material(row, False))
+                items.append(material(row, False, study=studies.get(row['id'])))
             except IncompatibleModelError:
                 continue
         return items
@@ -152,19 +179,36 @@ def create_recipe(payload):
 def get_recipe(recipe_id):
     with get_connection() as conn:
         row = conn.execute('SELECT * FROM recipe_records WHERE id=?', (recipe_id,)).fetchone()
-    if row is None:
-        return None
+        if row is None:
+            return None
+        study = examples.saved_entries(conn, 'recipe_id', candidate=recipe_id).get(recipe_id)
     result = dict(row)
     result['payload'] = json.loads(result.pop('payload_json'))
     result['result'] = json.loads(result.pop('result_json'))
+    # Older installs can contain full component scores. Preserve the stored
+    # snapshots and limit the summary view to the original study IDs.
+    if study:
+        result['result'] = examples.recipe_summary(result['result'], examples.paper_result(study))
+        # A legacy study can point to the former full-precision SCM snapshot.
+        # Link its read-only view to the same Figure 4 record the user opens.
+        if study.get('scm_item_id'):
+            scm = get_material(study['scm_item_id'])
+            for ingredient in result['result'].get('ingredients', []):
+                if ingredient.get('ingredient') == 'scm' and scm:
+                    ingredient['source'] = dict(item_id=scm['id'], name=scm['name'],
+                                                snapshot_hash=scm['snapshot_hash'])
     versions = require_current_settings(result['result'], label=f'Saved recipe {recipe_id}')
     result['energy_scenario_version'] = versions['energy_scenario_version']
     result['input_defaults_version'] = versions['input_defaults_version']
+    result['scm_carbon_accounting'] = result['result'].get('scm_carbon_accounting')
+    result['scm_carbon_accounting_version'] = result['result'].get('scm_carbon_accounting_version')
+    result['scm_co2_source'] = result['result'].get('scm_co2_source')
     return result
 
 
 def list_recipes():
     with get_connection() as conn:
+        studies = examples.saved_entries(conn, 'recipe_id')
         rows = conn.execute('SELECT id,name,created_at,result_json FROM recipe_records ORDER BY created_at DESC,rowid DESC')
         items = []
         for row in rows:
@@ -176,5 +220,48 @@ def list_recipes():
                 continue
             item['energy_scenario_version'] = versions['energy_scenario_version']
             item['input_defaults_version'] = versions['input_defaults_version']
+            item['scm_carbon_accounting'] = result.get('scm_carbon_accounting')
+            item['scm_carbon_accounting_version'] = result.get('scm_carbon_accounting_version')
+            item['scm_co2_source'] = result.get('scm_co2_source')
+            item['specimen_class'] = result.get('specimen_class')
+            study = studies.get(item['id'])
+            item['is_example'] = study is not None
+            figure = examples.paper_result(study) if study else None
+            item['gwp_kg_co2e_m3'] = (figure or result).get('gwp_kg_co2e_m3')
+            performance = result.get('performance') or {}
+            item['test_count'] = (len(performance['tests']) if 'tests' in performance else
+                                  len(performance.get('durability_tests') or []) +
+                                  int(performance.get('strength_mpa') is not None))
             items.append(item)
         return items
+
+
+def _comparison_summary(record):
+    """Keep enough context to identify a mix without copying raw provider factors."""
+    result = record['result']
+    ingredients = [
+        dict(ingredient=row.get('ingredient'), name=(row.get('source') or {}).get('name'),
+             mass_kg_m3=row.get('mass_kg_m3'))
+        for row in result.get('ingredients', [])
+    ]
+    fields = ('specimen_class', 'water_binder_ratio', 'binder_kg_m3', 'scm_replacement_fraction',
+              'scm_boundary_record', 'scm_carbon_accounting', 'scm_co2_source', 'method',
+              'background_fingerprint', 'input_defaults_version', 'energy_scenario_version')
+    transport = result.get('scm_transport') or {}
+    return dict(id=record['id'], name=record['name'], created_at=record['created_at'],
+                ingredients=ingredients, mixing=(result.get('preparation') or {}).get('mode'),
+                scm_delivery={k: transport.get(k) for k in ('included', 'distance_km')},
+                **{k: result.get(k) for k in fields})
+
+
+def compare_saved_recipes(reference_id, alternative_id):
+    """Only compare immutable, version-compatible snapshots. Never re-run LCIA."""
+    if any(not isinstance(key, str) or not key.strip() for key in (reference_id, alternative_id)):
+        raise ValueError('Select two saved mixes.')
+    if reference_id == alternative_id:
+        raise ValueError('Choose two different saved mixes.')
+    reference, alternative = get_recipe(reference_id), get_recipe(alternative_id)
+    if not reference or not alternative:
+        return None
+    return dict(compare_recipes(reference, alternative),
+                reference=_comparison_summary(reference), alternative=_comparison_summary(alternative))

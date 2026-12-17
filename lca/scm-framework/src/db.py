@@ -37,7 +37,7 @@ def init_db() -> None:
                 product_type TEXT NOT NULL,
                 pathway_name TEXT NOT NULL,
                 reference_product TEXT NOT NULL,
-                system_boundary TEXT NOT NULL DEFAULT 'A1-A3',
+                system_boundary TEXT NOT NULL DEFAULT '',
                 location TEXT,
                 flow_chart_json TEXT NOT NULL,
                 functional_unit_kg REAL NOT NULL DEFAULT 1,
@@ -51,6 +51,13 @@ def init_db() -> None:
                 material_type TEXT NOT NULL,
                 material_name TEXT NOT NULL,
                 feedstock_burden_rule TEXT,
+                entry_state TEXT NOT NULL DEFAULT '',
+                pre_entry_processing TEXT NOT NULL DEFAULT '',
+                boundary_source TEXT NOT NULL DEFAULT '',
+                material_form TEXT NOT NULL DEFAULT '',
+                particle_size TEXT NOT NULL DEFAULT '',
+                moisture_condition TEXT NOT NULL DEFAULT '',
+                characterizations_json TEXT NOT NULL DEFAULT '[]',
                 note TEXT,
                 FOREIGN KEY (pathway_id) REFERENCES pathways(id) ON DELETE CASCADE
             );
@@ -95,6 +102,32 @@ def init_db() -> None:
             );
             """
         )
+        material_columns = {row["name"] for row in conn.execute("PRAGMA table_info(materials)")}
+        boundary_columns = ("entry_state", "pre_entry_processing", "boundary_source")
+        if any(name not in material_columns for name in boundary_columns):
+            # Existing inputs and result snapshots remain unchanged. An empty
+            # field means the user has not yet declared the entry boundary.
+            backup_path = DB_PATH.with_name("scm_projects.before-entry-boundary.sqlite3")
+            conn.commit()
+            if not backup_path.exists():
+                with sqlite3.connect(backup_path) as backup:
+                    conn.backup(backup)
+            for name in boundary_columns:
+                if name not in material_columns:
+                    conn.execute(f"ALTER TABLE materials ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
+        description_columns = {
+            "material_form": "''", "particle_size": "''",
+            "moisture_condition": "''", "characterizations_json": "'[]'",
+        }
+        if any(name not in material_columns for name in description_columns):
+            backup_path = DB_PATH.with_name("scm_projects.before-material-description-v2.sqlite3")
+            conn.commit()
+            if not backup_path.exists():
+                with sqlite3.connect(backup_path) as backup:
+                    conn.backup(backup)
+            for name, default in description_columns.items():
+                if name not in material_columns:
+                    conn.execute(f"ALTER TABLE materials ADD COLUMN {name} TEXT NOT NULL DEFAULT {default}")
 
 
 def row_to_dict(row: sqlite3.Row) -> dict[str, object]:

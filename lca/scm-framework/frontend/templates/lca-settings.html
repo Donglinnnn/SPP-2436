@@ -2,7 +2,17 @@
   <div class="card-heading"><div class="section-heading"><span class="section-number">03</span><h2 id="lcaSettingsTitle">LCA background</h2></div></div>
   <div id="lcaCatalogueStatus" class="input-note" role="status">Loading local electricity, heat and freight datasets…</div>
   <label>Energy scenario<select id="electricitySource" disabled></select></label>
-  <label id="lcaCo2SourceField" hidden>CO₂ source<select id="lcaCo2Source"><option value="C0">C0 · Cement-kiln flue-gas capture and conditioning</option><option value="C1">C1 · By-product CO₂ (no source burden allocated; shared transport)</option><option value="C2">C2 · Merchant liquid CO₂</option></select></label>
+  <label>Wastewater treatment<select id="wastewaterSource" disabled><option value="">Framework default</option></select></label>
+  <label id="lcaCo2SourceField" hidden>CO₂ supply source<select id="lcaCo2Source"><option value="C0">C0 · Cement-kiln flue-gas capture and conditioning</option><option value="C1">C1 · By-product CO₂ (no source burden allocated; shared transport)</option><option value="C2">C2 · Merchant liquid CO₂</option></select></label>
+  <div id="lcaCarbonAccountingField" class="lca-accounting-setting" hidden>
+    <label for="lcaCarbonAccounting">CO₂ accounting</label>
+    <select id="lcaCarbonAccounting" aria-describedby="lcaCarbonAccountingNote">
+      <option value="no_additional_source_credit">No additional source-avoidance credit</option>
+      <option value="source_avoided_once">Source-release reference scenario</option>
+      <option value="legacy_release_minus_storage">Original paper accounting · reproduction</option>
+    </select>
+    <p id="lcaCarbonAccountingNote" class="input-note" role="status"></p>
+  </div>
 </section>
 <section class="card lca-settings" aria-labelledby="transportTitle">
   <div class="card-heading"><div class="section-heading"><span class="section-number">04</span><h2 id="transportTitle">Waste transport to processing</h2></div></div>

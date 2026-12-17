@@ -20,11 +20,16 @@ def main() -> int:
             raise bg.BackgroundUnavailable('Thermal activation and carbonation factories must use unit-based providers.')
         print('OK   thermal activation and carbonation factory providers: unit basis')
         lca = bg.lca_catalogue()
+        from src.recipes.electricity_delivery import delivery_inventory
+        from src.recipes.electricity_scenarios import SCENARIOS
+        # E2 checks both generators and all three delivery activities without writing a factor cache.
+        delivery_inventory(bg, 'E2')
+        for scenario in SCENARIOS.values():
+            bg.exact_activity(scenario['heat_name'], scenario['heat_location'], 'megajoule')
         print(f'OK   paired energy scenario and freight catalogue: {len(lca["energy_scenarios"])} / {len(lca["transport"])}')
-        from src.recipes.co2_sources import SOURCES
-        for source in SOURCES.values():
-            for name, location, _, unit in source['entries']:
-                bg.exact_activity(name, location, unit)
+        from src.recipes.co2_sources import SOURCES, activity_rows
+        for key, source in SOURCES.items():
+            activity_rows(key)
             for name, categories, _, unit in source['elementary']:
                 bg.exact_elementary(name, categories, unit)
         print(f'OK   authored CO2 supply inventories: {len(SOURCES)} exact source definitions')

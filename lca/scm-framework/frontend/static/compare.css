@@ -1,0 +1,113 @@
+.compare-workspace [hidden] {display:none!important}
+.compare-workspace main {max-width:1450px}
+.compare-workspace .card {padding:24px;margin-bottom:20px;min-width:0}
+.compare-workspace .page-heading,.pair-heading,.pair-actions {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap
+}
+.compare-workspace .selectors {display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:18px}
+.compare-workspace label {display:block;font-size:.86rem;font-weight:600;min-width:0}
+.compare-workspace select {display:block;width:100%;margin:8px 0;min-height:44px;text-overflow:ellipsis;min-width:0;font-weight:400}
+.compare-workspace small {display:block;font-size:.77rem;line-height:1.55;font-weight:400;color:#59645b}
+#swapMixes {margin-top:29px;height:44px;padding:8px}
+#swapMixes svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pair-actions {justify-content:flex-end;margin-top:12px}
+.pair-actions p {flex:1 1 270px}
+.pair-actions p:empty,.selectors small:empty {display:none}
+@media(min-width:1060px) {
+  #pairForm {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:start}
+  .pair-actions {margin-top:29px}
+  .pair-actions .button {min-height:44px}
+  .pair-actions p {max-width:185px}
+}
+.compare-workspace p {line-height:1.5;font-size:.86rem;color:#556052;margin:0;overflow-wrap:anywhere}
+.compare-workspace .button:disabled {opacity:.55;cursor:not-allowed}
+.compare-workspace #pairError {margin-bottom:20px}
+.compare-workspace h2 {margin:0;font-weight:600;font-size:1.2rem}
+#comparisonWarnings {padding:14px 20px;margin:0 0 20px;border-radius:8px;border:1px solid #e6d2a9;color:#724513;background:#fff9ed;font-size:.85rem}
+#comparisonWarnings h2 {font-size:.9rem;color:inherit}
+#comparisonWarnings ul {margin:5px 0 0;padding-left:17px}
+.pair-heading {margin-bottom:14px}
+.pair-table {overflow-x:auto}
+.pair-table table {border-collapse:collapse;width:100%;table-layout:fixed;font-size:.9rem;text-align:right;font-variant-numeric:tabular-nums}
+.pair-table th,.pair-table td {padding:12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+.pair-table th {text-align:inherit;font-weight:600}
+.pair-table th:first-child {text-align:left;width:32%}
+.pair-table .indicator-row th {color:#364330;background:white;line-height:1.45;font-size:.875rem}
+.pair-table .indicator-row th small {margin-top:2px}
+.pair-table thead th {font-size:.79rem;color:#435237;background:#f4f7f0}
+.pair-table thead span {font-size:.88rem}
+.pair-table .scale-head {width:24%}
+.pair-table tbody tr:first-child > * {background:#fafcf6}
+.pair-table .favourable {color:#456811}
+.pair-table .adverse {color:#a44925}
+.pair-table .change {font-weight:600}
+.pair-table .change small {font-size:.75rem;color:inherit;margin-top:5px}
+.delta summary {list-style:none;text-decoration:underline dotted;text-underline-offset:4px}
+.delta summary::-webkit-details-marker {display:none}
+.delta[open] summary {text-decoration:none}
+.pair-table .reason td {white-space:normal;text-align:left;color:#78491e;font-size:.81rem;padding:9px 12px;background:#fffbf3}
+.pair-table .relative {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.relative b {font-weight:500;min-width:45px}
+.compare-workspace .scale {height:7px;position:relative;background:#eef0ec;border-radius:3px}
+.compare-workspace .scale::before {position:absolute;content:"";left:50%;height:21px;width:1px;background:#515b4f;top:-7px;z-index:1}
+.compare-workspace .bar {height:100%;background:#738475;position:absolute;top:0;border-radius:3px}
+.compare-workspace .bar.favourable {background:#81aa32}
+.compare-workspace .bar.adverse {background:#bf7047}
+.pair-table summary {font-weight:600;cursor:pointer}
+.compare-workspace .row-toggle {display:inline-flex;align-items:baseline;gap:7px;max-width:100%;text-align:left;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;font:inherit;line-height:1.45;overflow-wrap:anywhere}
+.row-toggle::before {content:"";flex:none;width:0;height:0;border-left:6px solid #617c23;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.row-toggle[aria-expanded="true"]::before {transform:rotate(90deg)}
+.compare-workspace .row-toggle:hover {color:#4d6516;text-decoration:underline;text-underline-offset:3px}
+.pair-table .test-info td {text-align:left;background:#f9fbf6;padding:12px 20px}
+.test-info dl {margin:0;display:grid;gap:6px;font-size:.81rem;line-height:1.5;color:#374333}
+.test-info dl>div {display:grid;grid-template-columns:125px minmax(0,1fr);gap:8px}
+.test-info dt,.sided-values strong {font-weight:600;color:#546345}
+.test-info td>strong {display:block;margin-bottom:8px;font-size:.81rem}
+.test-info dd {margin:0;min-width:0}
+.sided-values {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sided-values strong {display:block;font-size:.75rem}
+.pair-legend {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:flex-end;color:#475345;margin-top:14px;font-size:.78rem}
+.pair-legend span {display:flex;gap:7px;align-items:center}
+.pair-legend span::before {content:"";width:9px;height:9px;border-radius:50%;background:#81aa32}
+.pair-legend .adverse::before {background:#bf7047}
+.compare-workspace .comparison-note {margin:14px 0 0;font-size:.8rem}
+#mixDetails>summary {font-size:1rem;font-weight:600;cursor:pointer}
+#mixContexts {margin-top:16px}
+.scope-table {width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.scope-table th,.scope-table td {padding:10px 12px;text-align:right;white-space:normal;overflow-wrap:anywhere;line-height:1.4;border-bottom:1px solid #e2e9d8}
+.scope-table th:first-child,.scope-table td[colspan] {text-align:left}
+.scope-table thead th {color:#33442a;font-size:.9rem;background:white}
+.scope-table tbody th[scope="row"] {color:#455142;font-weight:400;background:white;font-size:.85rem}
+.scope-table tbody th[colspan] {font-weight:600}
+.scope-table .row-toggle {color:#536d24;font-size:.83rem;font-weight:600}
+.scope-table .preparation-notes td {background:#f9fbf6}
+.scope-table .preparation-notes p {font-size:.81rem;line-height:1.55;padding:4px 8px}
+.preparation-notes strong {color:#40562e;margin-right:12px}
+.compare-workspace .method-note {font-size:.8rem;margin-top:15px}
+@media(max-width:1199px){
+  .compare-workspace .nav-item{padding:12px 4px;gap:0}
+  .compare-workspace .nav-item::before{content:attr(data-short);font-size:.7rem;line-height:1.3}
+}
+@media(max-width:840px){
+  .compare-workspace .selectors {grid-template-columns:minmax(0,1fr);gap:10px}
+  #swapMixes {margin:0;padding:4px;width:45px;min-height:36px;height:36px;justify-self:center}
+  #swapMixes svg {transform:rotate(90deg)}
+  .compare-workspace .card {padding:16px}
+  .pair-table table,.pair-table tbody,.pair-table tr {display:block}
+  .pair-table thead {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  .pair-table tr.indicator-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-top:1px solid var(--line)}
+  .pair-table tr.reason,.pair-table tr.test-info {display:block;padding:0;border:0}
+  .pair-table th:first-child,.pair-table td:last-child {width:auto;grid-column:1/-1}
+  .pair-table th,.pair-table td {padding:7px 3px;text-align:left;border:0;white-space:normal;overflow-wrap:anywhere}
+  .pair-table td[data-label]::before {content:attr(data-label);display:block;font-size:.71rem;color:#606b5e;margin-bottom:3px;font-weight:400}
+  .pair-table .relative {grid-template-columns:1fr auto}
+  .pair-table .reason td,.pair-table .test-info td {display:block;padding:9px}
+  .test-info dl>div,.sided-values {grid-template-columns:1fr;gap:2px}
+  .pair-actions button,.pair-actions a {width:100%}
+}
+@media(max-width:600px){
+  .scope-table th,.scope-table td,.scope-table tbody th[scope="row"],.scope-table thead th {padding:9px 4px;font-size:.76rem}
+  .scope-table th:first-child:not([colspan]) {width:38%}
+  .compare-workspace .page-heading {gap:8px}
+  .pair-legend {justify-content:flex-start;column-gap:12px}
+}

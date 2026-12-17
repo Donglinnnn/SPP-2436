@@ -5,6 +5,8 @@ from dataclasses import replace
 from math import log
 import unittest
 
+from boundary_helpers import boundary_material
+
 from src.calculation.engine import run_calculation
 from src.calculation.modules.general_conditions_carbonation import calculate_general_conditions
 from src.calculation.models.retained_carbonation import GeneralCarbonationProcess
@@ -76,7 +78,7 @@ class CarbonationEnergyAndLoadingTests(unittest.TestCase):
         for uptake in (0, 0.5):
             process = carbonation_input("general_operating_v2", {"water_mode": "dry"},
                                         uptake=uptake, reaction_time=13)
-            response = run_calculation({"functional_unit_kg": 3, "processes": [{
+            response = run_calculation({"material": boundary_material(), "functional_unit_kg": 3, "processes": [{
                 "process_name": process.process_name, "process_order": process.process_order,
                 "parameters": [vars(row) for row in process.parameters],
             }]})
@@ -280,7 +282,7 @@ class CarbonationEnergyAndLoadingTests(unittest.TestCase):
             "heat_up": True, "target_temperature_C": 60,
             "separation": True, "drying": True,
         })
-        payload = {"processes": [{
+        payload = {"material": boundary_material(), "processes": [{
             "process_name": process.process_name,
             "process_order": process.process_order,
             "parameters": [{
